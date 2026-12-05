@@ -41,10 +41,10 @@ from tests.helpers import StubAliasProvider, register_inbound_refs
 BOOTSTRAP = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
   github:
-    alias: github@quaciz.com
+    alias: github@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -68,7 +68,7 @@ REGISTRY_YAML = """
 identities:
   shopping.amazon:
     id: shopping.amazon
-    alias: orders-7f@quaciz.com
+    alias: orders-7f@example.edu
     alias_provider: simplelogin-primary
     mailbox: personal-gmail
     transport: gmail-api-a
@@ -81,7 +81,7 @@ identities:
       alias_id: 42
       provider_ref: sl-alias-42
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
     state: DISABLED
 mailboxes:
@@ -134,7 +134,7 @@ def test_registry_fields_round_trip(tmp_path: Path) -> None:
     mapping = load_identities(_write(tmp_path, REGISTRY_YAML))
     record = mapping.registry.resolve("shopping.amazon")
     assert record.identity_id == "shopping.amazon"
-    assert record.alias == "orders-7f@quaciz.com"
+    assert record.alias == "orders-7f@example.edu"
     assert record.alias_provider == "simplelogin-primary"
     assert record.mailbox == "personal-gmail"
     assert record.transport == "gmail-api-a"
@@ -168,10 +168,10 @@ def test_ambiguous_name_and_alias_fail_closed(tmp_path: Path) -> None:
         """
 identities:
   shopping.amazon:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
-  x@quaciz.com:
-    alias: other@quaciz.com
+  x@example.edu:
+    alias: other@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -194,13 +194,13 @@ def test_resolve_ambiguous_when_name_equals_other_alias(tmp_path: Path) -> None:
     clone = RegisteredIdentity(
         identity_id="idn:impostor",
         name="impostor",
-        alias="x@quaciz.com",
+        alias="x@example.edu",
         mailbox="personal-gmail",
         state=STATE_ACTIVE,
     )
     mapping.registry._by_id[clone.identity_id] = clone
     with pytest.raises(IdentityAmbiguousError) as exc:
-        mapping.registry.resolve("x@quaciz.com")
+        mapping.registry.resolve("x@example.edu")
     payload = exc.value.to_agent_dict()
     assert payload["error"] == "identity_ambiguous"
     assert_agent_payload(payload)
@@ -213,10 +213,10 @@ def test_duplicate_alias_still_rejected(tmp_path: Path) -> None:
         """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
   other:
-    alias: X@quaciz.com
+    alias: X@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -234,11 +234,11 @@ def test_duplicate_identity_id_rejected(tmp_path: Path) -> None:
 identities:
   cursor:
     id: shared
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
   github:
     id: shared
-    alias: gh@quaciz.com
+    alias: gh@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -255,7 +255,7 @@ def test_secret_fields_rejected_on_identity(tmp_path: Path) -> None:
         """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
     api_key: secret
 mailboxes:
@@ -273,7 +273,7 @@ def test_bindings_reject_reverse_alias(tmp_path: Path) -> None:
         """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
     bindings:
       reverse_alias: reply+abc@simplelogin.co
@@ -442,7 +442,7 @@ def test_reply_thread_resume_fails_when_identity_disabled_after_pending(
     adapter = GmailAdapter(mapping, client=client)
     inbound = client.seed_inbound(
         account="personal-primary",
-        to="orders-7f@quaciz.com",
+        to="orders-7f@example.edu",
         sender="support@amazon.com",
     )
     with CaseStore(tmp_path / "cases.db") as store:
@@ -512,7 +512,7 @@ def test_reply_thread_resume_after_unfound_marker_fails_when_identity_disabled(
     adapter = GmailAdapter(mapping, client=client)
     inbound = client.seed_inbound(
         account="personal-primary",
-        to="orders-7f@quaciz.com",
+        to="orders-7f@example.edu",
         sender="support@amazon.com",
     )
     with CaseStore(tmp_path / "cases.db") as store:
@@ -573,7 +573,7 @@ def test_get_thread_unique_disabled_alias_fails_closed(tmp_path: Path) -> None:
     adapter = GmailAdapter(mapping, client=client)
     inbound = client.seed_inbound(
         account="personal-primary",
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         subject="owned by disabled identity",
         body="secret ticket",
@@ -671,7 +671,7 @@ def test_created_not_usable(tmp_path: Path) -> None:
         """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
     state: CREATED
 mailboxes:
@@ -692,7 +692,7 @@ def test_unknown_identity_field_rejected(tmp_path: Path) -> None:
         """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
     spark_id: nope
 mailboxes:

@@ -18,9 +18,9 @@ async fn search_and_thread_results_hide_reverse_alias() {
             "gmsg-in",
             "gth-in",
             "hello ra+paper@simplelogin.co there",
-            &["paper@quaciz.com", "ra+paper@simplelogin.co"],
+            &["paper@example.edu", "ra+paper@simplelogin.co"],
             &[
-                "paper@quaciz.com",
+                "paper@example.edu",
                 "ra+paper@simplelogin.co",
                 "vendor@example.com",
             ],
@@ -40,7 +40,7 @@ async fn search_and_thread_results_hide_reverse_alias() {
             subject: Some("hello ra+paper@simplelogin.co there".to_string()),
             snippet: Some("see ra+paper@simplelogin.co".to_string()),
             raw_participants: vec![
-                "paper@quaciz.com".to_string(),
+                "paper@example.edu".to_string(),
                 "ra+paper@simplelogin.co".to_string(),
             ],
             labels: vec!["INBOX".to_string(), "ra+paper@simplelogin.co".to_string()],
@@ -49,8 +49,8 @@ async fn search_and_thread_results_hide_reverse_alias() {
                     "gmsg-in",
                     "gth-in",
                     "hello ra+paper@simplelogin.co there",
-                    &["paper@quaciz.com"],
-                    &["paper@quaciz.com", "ra+paper@simplelogin.co"],
+                    &["paper@example.edu"],
+                    &["paper@example.edu", "ra+paper@simplelogin.co"],
                 ),
                 message(
                     "gmsg-follow",
@@ -99,12 +99,12 @@ async fn search_and_thread_results_hide_reverse_alias() {
     assert!(!rendered.contains("simplelogin"));
     assert!(!rendered.contains("gmsg-"));
     assert!(!rendered.contains("gth-"));
-    assert!(rendered.contains("paper@quaciz.com"));
+    assert!(rendered.contains("paper@example.edu"));
     assert!(rendered.contains("vendor@example.com"));
     let filter = aliaster_core::TransportAddressFilter::new(
         ["simplelogin.co"],
         None::<[u8; 32]>,
-        ["paper@quaciz.com"],
+        ["paper@example.edu"],
     );
     assert_agent_payload(&found, &filter).expect("search payload");
 
@@ -142,7 +142,7 @@ async fn search_and_thread_results_hide_reverse_alias() {
             subject: Some("Hello".to_string()),
             snippet: Some("Body".to_string()),
             raw_participants: vec![
-                "paper@quaciz.com".to_string(),
+                "paper@example.edu".to_string(),
                 "vendor@example.com".to_string(),
             ],
             labels: vec!["SENT".to_string()],
@@ -151,9 +151,9 @@ async fn search_and_thread_results_hide_reverse_alias() {
                     "gmsg-1",
                     "gth-1",
                     "Hello",
-                    &["paper@quaciz.com"],
+                    &["paper@example.edu"],
                     &[
-                        "paper@quaciz.com",
+                        "paper@example.edu",
                         "ra+paper@simplelogin.co",
                         "vendor@example.com",
                     ],

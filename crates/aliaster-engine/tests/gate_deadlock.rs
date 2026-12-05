@@ -23,7 +23,7 @@ impl WorkspaceProbe for RewritingProbe {
     ) -> Result<(), AliasterError> {
         let path = self.root.join("identities.yaml");
         let text = std::fs::read_to_string(&path).expect("yaml");
-        std::fs::write(path, text.replace("paper@quaciz.com", "shifted@quaciz.com"))
+        std::fs::write(path, text.replace("paper@example.edu", "shifted@example.edu"))
             .expect("rewrite");
         Ok(())
     }
@@ -197,7 +197,7 @@ async fn verify_rejects_an_identities_file_that_changes_during_the_probe() {
 #[tokio::test(flavor = "current_thread")]
 async fn policy_set_keeps_provisioning_and_lifecycle() {
     let yaml = format!(
-        "{}\n  provisioning:\n    enabled: true\n    agents:\n      - planner\n    mailbox: personal-gmail\n    alias_domain: quaciz.com\n  lifecycle:\n    rotation:\n      new_identity_on_rotate: true\n      link_history: true\n",
+        "{}\n  provisioning:\n    enabled: true\n    agents:\n      - planner\n    mailbox: personal-gmail\n    alias_domain: example.edu\n  lifecycle:\n    rotation:\n      new_identity_on_rotate: true\n      link_history: true\n",
         identities_yaml("ACTIVE", 5, false).trim_end()
     );
     let mut fixture = open_workspace(&yaml);
@@ -224,7 +224,7 @@ async fn policy_set_keeps_provisioning_and_lifecycle() {
     );
     assert_eq!(
         document.policy.provisioning.alias_domain.as_deref(),
-        Some("quaciz.com")
+        Some("example.edu")
     );
     assert!(document.policy.lifecycle.rotation.new_identity_on_rotate);
     assert!(document.policy.lifecycle.rotation.link_history);

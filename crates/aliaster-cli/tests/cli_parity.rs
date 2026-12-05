@@ -63,7 +63,7 @@ fn allow_all() -> &'static str {
     "\
 identities:
   paper:
-    alias: paper@quaciz.com
+    alias: paper@example.edu
     mailbox: personal-gmail
     state: ACTIVE
     send_mode: allow
@@ -90,7 +90,7 @@ fn allowlist() -> &'static str {
     "\
 identities:
   paper:
-    alias: paper@quaciz.com
+    alias: paper@example.edu
     mailbox: personal-gmail
     state: ACTIVE
     send_mode: allow
@@ -118,7 +118,7 @@ fn no_policy() -> &'static str {
     "\
 identities:
   paper:
-    alias: paper@quaciz.com
+    alias: paper@example.edu
     mailbox: personal-gmail
     state: ACTIVE
     send_mode: allow
@@ -662,7 +662,7 @@ fn doctor_runs_without_printing_secrets() {
     let body = format!("{}{}", text(&output.stdout), text(&output.stderr));
     assert!(body.contains("VERIFIED_OPEN") || body.contains("pass"));
     assert!(!body.contains(KEY));
-    assert!(!body.contains("paper@quaciz.com"));
+    assert!(!body.contains("paper@example.edu"));
 }
 
 #[test]
@@ -697,7 +697,7 @@ fn mail_status_uses_the_explicit_binding_and_hides_aliases() {
         text(&output.stderr)
     );
     let body = text(&output.stdout);
-    assert!(!body.contains("paper@quaciz.com"));
+    assert!(!body.contains("paper@example.edu"));
     assert!(!body.contains(KEY));
     assert!(
         body.contains("\"local_configuration_ready\":true")
@@ -1131,7 +1131,7 @@ fn doctor_and_mail_status_run_while_the_workspace_lock_is_held() {
         "{doctor_text}"
     );
     assert!(!doctor_text.contains(KEY));
-    assert!(!doctor_text.contains("paper@quaciz.com"));
+    assert!(!doctor_text.contains("paper@example.edu"));
     assert_eq!(fs::read(&db).expect("db"), before);
 
     let live = run(
@@ -1173,7 +1173,7 @@ fn doctor_and_mail_status_run_while_the_workspace_lock_is_held() {
         status_text.contains("\"workspace_in_use\":true"),
         "{status_text}"
     );
-    assert!(!status_text.contains("paper@quaciz.com"));
+    assert!(!status_text.contains("paper@example.edu"));
     assert!(!status_text.contains(KEY));
 
     let writer = run(

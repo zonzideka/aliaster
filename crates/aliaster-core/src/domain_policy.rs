@@ -115,34 +115,34 @@ mod tests {
 
     #[test]
     fn allowlist_and_readonly_match_python_policy_tests() {
-        let policy = DomainPolicy::new(["quaciz.com"], false);
+        let policy = DomainPolicy::new(["example.edu"], false);
         let err = policy
             .assert_alias_allowed("someone@gmail.com")
             .unwrap_err();
         assert!(err.message.contains("outside the allowlist"));
-        policy.assert_alias_allowed("x@quaciz.com").unwrap();
-        policy.assert_alias_allowed("X@Quaciz.COM").unwrap();
+        policy.assert_alias_allowed("x@example.edu").unwrap();
+        policy.assert_alias_allowed("X@example.edu").unwrap();
 
         let empty = DomainPolicy::new(Vec::<String>::new(), false);
         assert!(empty
-            .assert_alias_allowed("x@quaciz.com")
+            .assert_alias_allowed("x@example.edu")
             .unwrap_err()
             .message
             .contains("allowlist"));
         assert!(empty
-            .assert_domain_allowed("quaciz.com")
+            .assert_domain_allowed("example.edu")
             .unwrap_err()
             .message
             .contains("allowlist"));
         assert!(empty
             .filter_aliases(&[AliasRecord {
-                email: "x@quaciz.com".to_string(),
+                email: "x@example.edu".to_string(),
             }])
             .is_empty());
 
         let kept = policy.filter_aliases(&[
             AliasRecord {
-                email: "x@quaciz.com".to_string(),
+                email: "x@example.edu".to_string(),
             },
             AliasRecord {
                 email: "y@simplelogin.co".to_string(),
@@ -155,10 +155,10 @@ mod tests {
             kept.iter()
                 .map(|item| item.email.as_str())
                 .collect::<Vec<_>>(),
-            vec!["x@quaciz.com"]
+            vec!["x@example.edu"]
         );
 
-        let readonly = DomainPolicy::new(["quaciz.com"], true);
+        let readonly = DomainPolicy::new(["example.edu"], true);
         assert!(readonly
             .assert_writable("alias.toggle")
             .unwrap_err()
@@ -169,7 +169,7 @@ mod tests {
             .unwrap_err()
             .message
             .contains("readonly"));
-        DomainPolicy::new(["quaciz.com"], false)
+        DomainPolicy::new(["example.edu"], false)
             .assert_writable("contact.create")
             .unwrap();
     }

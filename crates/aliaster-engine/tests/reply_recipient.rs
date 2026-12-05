@@ -29,7 +29,7 @@ fn allowlist_yaml(quota: u64) -> String {
         "\
 identities:
   paper:
-    alias: paper@quaciz.com
+    alias: paper@example.edu
     mailbox: personal-gmail
     state: ACTIVE
     send_mode: allow
@@ -58,7 +58,7 @@ fn scrub_filter() -> TransportAddressFilter {
     TransportAddressFilter::new(
         ["simplelogin.co"],
         [address_digest(HOP)],
-        ["paper@quaciz.com"],
+        ["paper@example.edu"],
     )
 }
 
@@ -92,7 +92,7 @@ fn reply_request(thread_id: &str, request_id: &str) -> ReplyRequest {
 fn inbound(from: &str) -> Vec<ReplySeed> {
     vec![ReplySeed {
         from_addr: Some(from.to_string()),
-        to_addr: Some("paper@quaciz.com".to_string()),
+        to_addr: Some("paper@example.edu".to_string()),
         outbound: false,
     }]
 }
@@ -101,7 +101,7 @@ fn outbound_latest() -> Vec<ReplySeed> {
     vec![
         ReplySeed {
             from_addr: Some(ALLOWED.to_string()),
-            to_addr: Some("paper@quaciz.com".to_string()),
+            to_addr: Some("paper@example.edu".to_string()),
             outbound: false,
         },
         ReplySeed {

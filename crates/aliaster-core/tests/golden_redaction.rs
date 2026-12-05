@@ -8,13 +8,13 @@ use aliaster_core::{
 use serde_json::json;
 
 fn paper_filter() -> TransportAddressFilter {
-    let configured = "quaciz.com";
+    let configured = "example.edu";
     assert_eq!(TRANSPORT_DOMAINS_ENV, "ALIASTER_TRANSPORT_DOMAINS");
-    assert!(parse_transport_domains(" quaciz.com, paper.design ").contains("paper.design"));
+    assert!(parse_transport_domains(" example.edu, paper.design ").contains("paper.design"));
     TransportAddressFilter::new(
         Vec::<String>::new(),
         [address_digest("hop@hidden.example")],
-        ["mybot@simplelogin.co", "Paper@Quaciz.com"],
+        ["mybot@simplelogin.co", "Paper@example.edu"],
     )
     .with_transport_domains(Some(configured))
 }
@@ -24,9 +24,9 @@ fn golden_redaction_preserves_public_aliases_only() {
     let filter = paper_filter();
 
     assert!(!filter.is_transport_address("mybot@simplelogin.co"));
-    assert!(!filter.is_transport_address("paper@quaciz.com"));
+    assert!(!filter.is_transport_address("paper@example.edu"));
     assert!(filter.is_transport_address("ra+bob@simplelogin.co"));
-    assert!(filter.is_transport_address("ra+alice@quaciz.com"));
+    assert!(filter.is_transport_address("ra+alice@example.edu"));
     assert!(filter.is_transport_address("ra@mail.simplelogin.co"));
     assert!(filter.is_transport_address("hop@hidden.example"));
     assert!(!filter.is_transport_address("team@paper.design"));
@@ -34,18 +34,18 @@ fn golden_redaction_preserves_public_aliases_only() {
     let without_learned = TransportAddressFilter::new(
         Vec::<String>::new(),
         Vec::<[u8; 32]>::new(),
-        ["paper@quaciz.com"],
+        ["paper@example.edu"],
     );
     assert!(
-        !without_learned.is_transport_address("ra+alice@quaciz.com"),
+        !without_learned.is_transport_address("ra+alice@example.edu"),
         "layer 2 is what catches a first-seen custom-domain reverse alias"
     );
 
     let participants = filter.scrub_participants(
         &[
-            "paper@quaciz.com",
+            "paper@example.edu",
             "mybot@simplelogin.co",
-            "ra+alice@quaciz.com",
+            "ra+alice@example.edu",
             "ra+bob@simplelogin.co",
             "team@paper.design",
             "hop@hidden.example",
@@ -55,7 +55,7 @@ fn golden_redaction_preserves_public_aliases_only() {
     assert_eq!(
         participants,
         vec![
-            "paper@quaciz.com".to_string(),
+            "paper@example.edu".to_string(),
             "mybot@simplelogin.co".to_string(),
             "team@paper.design".to_string(),
         ]
@@ -64,9 +64,9 @@ fn golden_redaction_preserves_public_aliases_only() {
     let preserved = [
         "Mail to mybot@simplelogin.co",
         "Mail to mybot@simplelogin.co!",
-        "Mail to paper@quaciz.com",
-        "Invoice from quaciz.com",
-        "Mail to mybot@simplelogin.co and paper@quaciz.com",
+        "Mail to paper@example.edu",
+        "Invoice from example.edu",
+        "Mail to mybot@simplelogin.co and paper@example.edu",
     ];
     for text in preserved {
         let cleaned = filter
@@ -78,7 +78,7 @@ fn golden_redaction_preserves_public_aliases_only() {
         "Sent via simplelogin.co relay",
         "via simplelogin.co",
         "ra+bob@simplelogin.co",
-        "hello ra+alice@quaciz.com world",
+        "hello ra+alice@example.edu world",
         "token ya29.secret",
         "refresh_token=abc",
         "begin private key",
@@ -90,7 +90,7 @@ fn golden_redaction_preserves_public_aliases_only() {
     let labels = filter.scrub_labels(&[
         "INBOX",
         "ra+bob@simplelogin.co",
-        "paper@quaciz.com",
+        "paper@example.edu",
         "via simplelogin.co",
         "mybot@simplelogin.co",
     ]);
@@ -98,22 +98,22 @@ fn golden_redaction_preserves_public_aliases_only() {
         labels,
         vec![
             "INBOX".to_string(),
-            "paper@quaciz.com".to_string(),
+            "paper@example.edu".to_string(),
             "mybot@simplelogin.co".to_string(),
         ]
     );
 
     let raw = json!({
         "participants": [
-            "paper@quaciz.com",
+            "paper@example.edu",
             "mybot@simplelogin.co",
-            "ra+alice@quaciz.com",
+            "ra+alice@example.edu",
             "ra+bob@simplelogin.co",
             "team@paper.design"
         ],
-        "subject": "Mail to mybot@simplelogin.co and paper@quaciz.com",
+        "subject": "Mail to mybot@simplelogin.co and paper@example.edu",
         "snippet": "via simplelogin.co",
-        "labels": ["INBOX", "ra+bob@simplelogin.co", "paper@quaciz.com", "begin private"],
+        "labels": ["INBOX", "ra+bob@simplelogin.co", "paper@example.edu", "begin private"],
         "message_id": "mid_0123456789abcdef0123456789abcdef",
         "thread_id": "tid_0123456789abcdef0123456789abcdef"
     });
@@ -123,17 +123,17 @@ fn golden_redaction_preserves_public_aliases_only() {
     assert_agent_payload(&cleaned, &filter).expect("scrubbed payload");
     let rendered = cleaned.to_string();
     assert!(rendered.contains("mybot@simplelogin.co"));
-    assert!(rendered.contains("paper@quaciz.com"));
+    assert!(rendered.contains("paper@example.edu"));
     assert!(!rendered.contains("ra+alice"));
     assert!(!rendered.contains("ra+bob"));
     assert!(cleaned["snippet"].is_null());
     assert_eq!(
         cleaned["subject"],
-        "Mail to mybot@simplelogin.co and paper@quaciz.com"
+        "Mail to mybot@simplelogin.co and paper@example.edu"
     );
     let masked = rendered
         .replace("mybot@simplelogin.co", "[WHITELISTED_ALIAS]")
-        .replace("paper@quaciz.com", "[WHITELISTED_ALIAS]")
+        .replace("paper@example.edu", "[WHITELISTED_ALIAS]")
         .to_lowercase();
     for domain in [
         "simplelogin.co",
@@ -156,9 +156,9 @@ fn golden_redaction_preserves_public_aliases_only() {
 
     let safe = json!({
         "subject": "Mail to mybot@simplelogin.co",
-        "snippet": "Mail to paper@quaciz.com",
-        "participants": ["mybot@simplelogin.co", "paper@quaciz.com"],
-        "labels": ["paper@quaciz.com"]
+        "snippet": "Mail to paper@example.edu",
+        "participants": ["mybot@simplelogin.co", "paper@example.edu"],
+        "labels": ["paper@example.edu"]
     });
     assert_agent_payload(&safe, &filter).expect("public aliases are not leaks");
 

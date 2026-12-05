@@ -45,7 +45,7 @@ async fn disable_paper(fixture: &mut support::WorkspaceFixture) {
 }
 
 fn filter() -> TransportAddressFilter {
-    TransportAddressFilter::new(None::<String>, None::<[u8; 32]>, ["paper@quaciz.com"])
+    TransportAddressFilter::new(None::<String>, None::<[u8; 32]>, ["paper@example.edu"])
 }
 
 fn assert_no_stored_echo(err: &AliasterError, needle: &str) {
@@ -117,7 +117,7 @@ async fn omitted_reply_identity_matches_and_alias_matches_logical_name() {
     let sent = mail
         .send_mail(send_request(
             "alias-1",
-            "paper@quaciz.com",
+            "paper@example.edu",
             Some("Hello"),
             Some("Body"),
         ))
@@ -150,7 +150,7 @@ async fn omitted_reply_identity_matches_and_alias_matches_logical_name() {
         .reply_thread(ReplyRequest {
             request_id: "reply-omit".to_string(),
             thread_id: sent.thread_id.clone(),
-            identity: Some("paper@quaciz.com".to_string()),
+            identity: Some("paper@example.edu".to_string()),
             body: Some("Thanks".to_string()),
             case_id: Some(replied.case_id.clone()),
         })

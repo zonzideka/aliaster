@@ -30,7 +30,7 @@ pub fn identities_yaml(state: &str, quota: u64, extra_identity: bool) -> String 
     let notes = if extra_identity {
         "
   notes:
-    alias: notes@quaciz.com
+    alias: notes@example.edu
     mailbox: personal-gmail
     state: ACTIVE
     send_mode: allow
@@ -39,7 +39,7 @@ pub fn identities_yaml(state: &str, quota: u64, extra_identity: bool) -> String 
         ""
     };
     format!(
-        "identities:\n  paper:\n    alias: paper@quaciz.com\n    mailbox: personal-gmail\n    state: {state}\n    send_mode: allow\n{notes}mailboxes:\n  personal-gmail:\n    provider: gmail\n    account: personal-primary\npolicy:\n  timezone: UTC\n  grants:\n    planner:\n      - READ\n      - REPLY\n      - SEND\n  new_send_recipients:\n    mode: allow-all\n    allow_all_confirmed: true\n  daily_quota:\n    default: {quota}\n"
+        "identities:\n  paper:\n    alias: paper@example.edu\n    mailbox: personal-gmail\n    state: {state}\n    send_mode: allow\n{notes}mailboxes:\n  personal-gmail:\n    provider: gmail\n    account: personal-primary\npolicy:\n  timezone: UTC\n  grants:\n    planner:\n      - READ\n      - REPLY\n      - SEND\n  new_send_recipients:\n    mode: allow-all\n    allow_all_confirmed: true\n  daily_quota:\n    default: {quota}\n"
     )
 }
 

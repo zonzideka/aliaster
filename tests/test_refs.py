@@ -40,7 +40,7 @@ from tests.helpers import register_inbound_refs
 YAML = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -183,7 +183,7 @@ def test_agent_payload_omits_gmail_shapes_when_map_exists(tmp_path: Path) -> Non
     _mapping_obj, adapter, client = _setup(tmp_path)
     seeded = client.seed_inbound(
         account="personal-primary",
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         subject="help with ultra",
         body="please look at this ticket",
@@ -222,7 +222,7 @@ def test_reply_and_get_by_opaque_ref(tmp_path: Path) -> None:
     mapping, adapter, client = _setup(tmp_path)
     seeded = client.seed_inbound(
         account="personal-primary",
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         subject="help",
         body="please look",
@@ -266,7 +266,7 @@ def test_unknown_ref_fail_closed(tmp_path: Path) -> None:
     mapping, adapter, client = _setup(tmp_path)
     client.seed_inbound(
         account="personal-primary",
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         body="ticket",
     )
@@ -346,7 +346,7 @@ def test_missing_store_fail_closed_rather_than_leaking(tmp_path: Path) -> None:
     _mapping_obj, adapter, client = _setup(tmp_path)
     client.seed_inbound(
         account="personal-primary",
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         body="ticket",
         subject="ultra",

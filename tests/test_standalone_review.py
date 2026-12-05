@@ -48,7 +48,7 @@ def test_standalone_send_and_reply_are_idempotent_across_runtime_restart(standal
         assert repeated == receipt
         operation = service._store.get_operation(send["request_id"])
         assert operation.body == send["body"]
-        client.seed_inbound(account="personal-primary", to="x@quaciz.com", sender="support@cursor.com", subject="incoming", body="please help")
+        client.seed_inbound(account="personal-primary", to="x@example.edu", sender="support@cursor.com", subject="incoming", body="please help")
         found = service.call_tool("mail.search_mail", {"identity": "cursor", "query": "incoming"})
         assert not found.is_error, found.payload
         tid = found.payload["results"][0]["thread_id"]

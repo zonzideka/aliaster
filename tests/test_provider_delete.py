@@ -33,7 +33,7 @@ from aliaster.policy import (
 BASE_YAML = """
 identities:
   shopping.amazon:
-    alias: orders@quaciz.com
+    alias: orders@example.edu
     mailbox: personal-gmail
     alias_provider: addy
     send_mode: read-only
@@ -238,7 +238,7 @@ def test_delete_blocked_until_retention_elapses(tmp_path: Path) -> None:
             alias_provider=provider, admin=True, clock=_far_future_clock(),
         )
         assert deleted.state == STATE_RETIRED
-        assert [ref.public_address for ref in provider.deleted] == ["orders@quaciz.com"]
+        assert [ref.public_address for ref in provider.deleted] == ["orders@example.edu"]
         events = store.list_identity_events(record.identity_id)
         assert events[-1].event_type == "provider_delete"
         assert events[-1].to_state == STATE_RETIRED
@@ -339,5 +339,5 @@ def test_cli_delete_alias_disabled_fails_closed_without_session(slctl_env: Path)
     assert result.exit_code == 1
     assert "disabled" in _cli_output(result).lower()
     blob = _cli_output(result).lower()
-    assert "x@quaciz.com" not in blob
+    assert "x@example.edu" not in blob
     assert "reverse_alias" not in blob

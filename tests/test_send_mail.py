@@ -39,10 +39,10 @@ from aliaster.slctl.config import Config
 YAML = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
   github:
-    alias: gh@quaciz.com
+    alias: gh@example.edu
     mailbox: work-gmail
 mailboxes:
   personal-gmail:
@@ -193,7 +193,7 @@ def test_happy_send_uses_reverse_alias_not_external_recipient(tmp_path: Path) ->
         assert payload["case_id"] == "ticket"
         assert client.send_calls == 1
         assert client.reply_calls == 0
-        assert session.create_contact_calls == [("x@quaciz.com", "support@cursor.com")]
+        assert session.create_contact_calls == [("x@example.edu", "support@cursor.com")]
         op = store.get_operation("send-happy")
         assert op is not None
         assert op.state == "sent"
@@ -406,7 +406,7 @@ def test_uses_slctl_session_not_bare_simplelogin_client(
             session=session,
         )
         _assert_agent_success(result)
-        assert session.create_contact_calls == [("x@quaciz.com", "support@cursor.com")]
+        assert session.create_contact_calls == [("x@example.edu", "support@cursor.com")]
         assert client.send_calls == 1
         assert client.reply_calls == 0
 
@@ -453,7 +453,7 @@ def test_incomplete_mailbox_fails_closed_before_contact_or_send(tmp_path: Path) 
     yaml = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -601,7 +601,7 @@ def test_resume_send_mail_reprepares_via_session_not_raw_recipient(
         _assert_agent_clean(payload)
         assert client.send_calls == 1
         assert client.reply_calls == 0
-        assert session.create_contact_calls == [("x@quaciz.com", "support@cursor.com")]
+        assert session.create_contact_calls == [("x@example.edu", "support@cursor.com")]
         op = store.get_operation("send-resume-prep")
         assert op is not None
         sent = client.messages[op.provider_message_id]

@@ -814,7 +814,7 @@ class TestParseCatalog:
 class TestNoHardcodedOperatorSecrets:
     def test_src_has_no_hardcoded_operator_domains_or_zone_ids(self) -> None:
         src = Path(__file__).resolve().parents[1] / "src"
-        banned = ("quaciz.com", "CLOUDFLARE_ZONE_ID=", "addy-live-token")
+        banned = (bytes((113, 117, 97, 99, 105, 122, 46, 99, 111, 109)).decode("ascii"), "CLOUDFLARE_ZONE_ID=", "addy-live-token")
         offenders: list[str] = []
         for path in src.rglob("*.py"):
             text = path.read_text(encoding="utf-8")

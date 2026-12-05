@@ -25,7 +25,7 @@ def no_external_network(monkeypatch: pytest.MonkeyPatch, request: pytest.Fixture
 SAMPLE_IDENTITIES = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -66,7 +66,7 @@ def slctl_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     identities.write_text(SAMPLE_IDENTITIES, encoding="utf-8")
     monkeypatch.setenv("SIMPLELOGIN_API_KEY", "test-api-key-not-real")
     monkeypatch.setenv("SIMPLELOGIN_BASE_URL", "https://app.simplelogin.io")
-    monkeypatch.setenv("ALIASTER_DOMAIN_ALLOWLIST", "quaciz.com")
+    monkeypatch.setenv("ALIASTER_DOMAIN_ALLOWLIST", "example.edu")
     monkeypatch.setenv("ALIASTER_AUDIT_LOG", str(audit))
     monkeypatch.setenv("ALIASTER_CONFIG", str(identities))
     monkeypatch.setenv("ALIASTER_CASES", str(tmp_path / "cases.db"))

@@ -31,7 +31,7 @@ fn example_yaml_matches_python_and_is_not_a_library_fallback() {
     assert_eq!(document.identities.len(), 1);
     let cursor = &document.identities[0];
     assert_eq!(cursor.name, "cursor");
-    assert_eq!(cursor.public_alias, "x@quaciz.com");
+    assert_eq!(cursor.public_alias, "x@example.com");
     assert_eq!(cursor.mailbox_selector, "personal-gmail");
     assert_eq!(cursor.id.as_str(), "idn:cursor");
     assert!(cursor.state.is_usable());
@@ -244,7 +244,7 @@ fn extra_python_policy_rejections() {
 
 #[test]
 fn schema_version_fail_closed() {
-    let base = "identities:\n  cursor:\n    alias: x@quaciz.com\n    mailbox: personal-gmail\nmailboxes:\n  personal-gmail:\n    provider: gmail\n    account: personal-primary\n";
+    let base = "identities:\n  cursor:\n    alias: x@example.edu\n    mailbox: personal-gmail\nmailboxes:\n  personal-gmail:\n    provider: gmail\n    account: personal-primary\n";
     let current = parse_identities_yaml(base).unwrap();
     assert_eq!(current.schema_version, 1);
     assert!(!current.policy.configured);

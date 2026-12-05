@@ -55,9 +55,9 @@ def test_iter_aliases_paginates_until_done() -> None:
     def side_effect(request: httpx.Request) -> httpx.Response:
         page_id = int(request.url.params.get("page_id", "0"))
         if page_id == 0:
-            aliases = [sample_alias(id=i, email=f"a{i}@quaciz.com") for i in range(PAGE_SIZE)]
+            aliases = [sample_alias(id=i, email=f"a{i}@example.edu") for i in range(PAGE_SIZE)]
         elif page_id == 1:
-            aliases = [sample_alias(id=20, email="a20@quaciz.com")]
+            aliases = [sample_alias(id=20, email="a20@example.edu")]
         else:
             aliases = []
         return httpx.Response(200, json={"aliases": aliases})
@@ -66,7 +66,7 @@ def test_iter_aliases_paginates_until_done() -> None:
     with _client() as client:
         aliases = client.list_aliases()
     assert len(aliases) == 21
-    assert aliases[-1]["email"] == "a20@quaciz.com"
+    assert aliases[-1]["email"] == "a20@example.edu"
 
 
 @respx.mock
@@ -141,32 +141,32 @@ def test_get_alias_options() -> None:
         return_value=httpx.Response(
             200,
             json={
-                "suffixes": [{"suffix": "@quaciz.com", "signed_suffix": "sig"}],
+                "suffixes": [{"suffix": "@example.edu", "signed_suffix": "sig"}],
                 "mailboxes": [{"id": 1}],
             },
         )
     )
     data = _client().get_alias_options()
-    assert data["suffixes"][0]["suffix"] == "@quaciz.com"
+    assert data["suffixes"][0]["suffix"] == "@example.edu"
 
 
 @respx.mock
 def test_create_custom_alias_posts_prefix_and_mailboxes() -> None:
     route = respx.post(f"{BASE}/api/v3/alias/custom/new").mock(
         return_value=httpx.Response(
-            201, json={"id": 7, "email": "site-amazon-com@quaciz.com"}
+            201, json={"id": 7, "email": "site-amazon-com@example.edu"}
         )
     )
     data = _client().create_custom_alias(
         prefix="site-amazon-com",
-        signed_suffix=".quaciz.com.signed",
+        signed_suffix=".example.edu.signed",
         mailbox_ids=[1],
         note="register",
     )
     assert data["id"] == 7
     sent = json.loads(route.calls[0].request.content.decode("utf-8"))
     assert sent["alias_prefix"] == "site-amazon-com"
-    assert sent["signed_suffix"] == ".quaciz.com.signed"
+    assert sent["signed_suffix"] == ".example.edu.signed"
     assert sent["mailbox_ids"] == [1]
     assert sent["note"] == "register"
     assert "Authorization" not in str(route.calls[0].request.headers.get("Authentication", ""))

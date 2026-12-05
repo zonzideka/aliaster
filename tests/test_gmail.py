@@ -28,7 +28,7 @@ from aliaster.transaction import begin_reply_thread, begin_send_mail, execute_ou
 YAML = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -114,7 +114,7 @@ def test_incomplete_mailbox_fails_closed(tmp_path: Path) -> None:
     yaml = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -130,7 +130,7 @@ def test_unsupported_provider_fails_closed(tmp_path: Path) -> None:
     yaml = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -147,7 +147,7 @@ def test_mailbox_yaml_rejects_secrets(tmp_path: Path) -> None:
     yaml = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -163,7 +163,7 @@ def test_mailbox_yaml_rejects_unsupported_fields(tmp_path: Path) -> None:
     yaml = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -179,7 +179,7 @@ def test_mailbox_yaml_requires_provider(tmp_path: Path) -> None:
     yaml = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:

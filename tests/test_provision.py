@@ -62,7 +62,7 @@ policy:
     agents:
 {agents}
     mailbox: {mailbox}
-    alias_domain: quaciz.com
+    alias_domain: example.edu
     send_mode: allow
 {extra}
 """
@@ -361,7 +361,7 @@ def test_creates_active_identity_and_agent_view(tmp_path: Path) -> None:
         assert len(provider.created) == 1
         spec = provider.created[0]
         assert spec.local_part == "site-amazon.com"
-        assert spec.domain == "quaciz.com"
+        assert spec.domain == "example.edu"
         assert len(provider.bound) == 1
         assert provider.bound[0][1] == "support@amazon.com"
         record = mapping.registry.resolve("site.amazon.com", require_usable=True)
@@ -440,7 +440,7 @@ def test_unique_provision_key_rejects_duplicate_row(tmp_path: Path) -> None:
             "idn:site.amazon.com",
             provision_key="amazon.com",
             name="site.amazon.com",
-            alias="site-amazon.com@quaciz.com",
+            alias="site-amazon.com@example.edu",
             mailbox="personal-gmail",
         )
         with pytest.raises(sqlite3.IntegrityError):
@@ -448,7 +448,7 @@ def test_unique_provision_key_rejects_duplicate_row(tmp_path: Path) -> None:
                 "idn:other.amazon.com",
                 provision_key="amazon.com",
                 name="other.amazon.com",
-                alias="other@quaciz.com",
+                alias="other@example.edu",
                 mailbox="personal-gmail",
             )
 
@@ -530,7 +530,7 @@ def _park_created_with_alias_id(store: CaseStore) -> None:
         "idn:site.amazon.com",
         provision_key="amazon.com",
         name="site.amazon.com",
-        alias="site-amazon.com@quaciz.com",
+        alias="site-amazon.com@example.edu",
         mailbox="personal-gmail",
         bindings={"alias_id": "42"},
     )
@@ -563,7 +563,7 @@ def test_created_resume_with_alias_id_rechecks_mailbox(tmp_path: Path) -> None:
         spec = provider.created[0]
         assert spec.mailbox_email == "forwarder@example.com"
         assert spec.local_part == "site-amazon.com"
-        assert spec.domain == "quaciz.com"
+        assert spec.domain == "example.edu"
 
 
 def test_created_resume_mailbox_mismatch_stays_created(tmp_path: Path) -> None:
@@ -612,12 +612,12 @@ def test_capability_mismatch_cannot_activate(tmp_path: Path) -> None:
 
 def test_ambiguous_correspondent_fail_closed(tmp_path: Path) -> None:
     extra = """  shop:
-    alias: shop@quaciz.com
+    alias: shop@example.edu
     mailbox: personal-gmail
     correspondents:
       - support@amazon.com
   retail:
-    alias: retail@quaciz.com
+    alias: retail@example.edu
     mailbox: personal-gmail
     correspondents:
       - support@amazon.com
@@ -948,7 +948,7 @@ def test_active_reuse_already_bound_skips_policy_when_disabled(tmp_path: Path) -
 def test_overlay_yaml_alias_collision_with_sqlite_fail_closed(tmp_path: Path) -> None:
     """P1-5: YAML + persisted Identities must not share an alias."""
     extra = """  occupied:
-    alias: site-amazon.com@quaciz.com
+    alias: site-amazon.com@example.edu
     mailbox: personal-gmail
 """
     path = _write_yaml(tmp_path, extra_identities=extra)
@@ -958,7 +958,7 @@ def test_overlay_yaml_alias_collision_with_sqlite_fail_closed(tmp_path: Path) ->
             "idn:site.amazon.com",
             provision_key="amazon.com",
             name="site.amazon.com",
-            alias="site-amazon.com@quaciz.com",
+            alias="site-amazon.com@example.edu",
             mailbox="personal-gmail",
         )
         store.upsert_identity_state(
@@ -974,7 +974,7 @@ def test_overlay_yaml_alias_collision_with_sqlite_fail_closed(tmp_path: Path) ->
 def test_overlay_yaml_name_collision_with_sqlite_fail_closed(tmp_path: Path) -> None:
     extra = """  site.amazon.com:
     id: yaml-amazon
-    alias: yaml-amazon@quaciz.com
+    alias: yaml-amazon@example.edu
     mailbox: personal-gmail
 """
     path = _write_yaml(tmp_path, extra_identities=extra)
@@ -984,7 +984,7 @@ def test_overlay_yaml_name_collision_with_sqlite_fail_closed(tmp_path: Path) -> 
             "idn:site.amazon.com",
             provision_key="amazon.com",
             name="site.amazon.com",
-            alias="site-amazon.com@quaciz.com",
+            alias="site-amazon.com@example.edu",
             mailbox="personal-gmail",
         )
         with pytest.raises(IdentityConfigError, match="collides"):
@@ -993,7 +993,7 @@ def test_overlay_yaml_name_collision_with_sqlite_fail_closed(tmp_path: Path) -> 
 
 def test_overlay_same_identity_id_is_lifecycle_merge(tmp_path: Path) -> None:
     extra = """  site.amazon.com:
-    alias: site-amazon.com@quaciz.com
+    alias: site-amazon.com@example.edu
     mailbox: personal-gmail
 """
     path = _write_yaml(tmp_path, extra_identities=extra)
@@ -1046,7 +1046,7 @@ def test_distinct_registrable_domains_get_distinct_aliases(tmp_path: Path) -> No
 
 def test_duplicate_alias_fail_closed(tmp_path: Path) -> None:
     extra = """  occupied:
-    alias: site-amazon.com@quaciz.com
+    alias: site-amazon.com@example.edu
     mailbox: personal-gmail
 """
     path = _write_yaml(tmp_path, extra_identities=extra)
@@ -1197,7 +1197,7 @@ def test_provisioning_parses_key_strategy_and_overrides() -> None:
                 "enabled": True,
                 "agents": ["grok-bot"],
                 "mailbox": "personal-gmail",
-                "alias_domain": "quaciz.com",
+                "alias_domain": "example.edu",
                 "key_strategy": "registrable_domain",
                 "overrides": [{"site": "amazon.com", "separation": "per_account"}],
             }

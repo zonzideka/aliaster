@@ -33,7 +33,7 @@ REVERSE_ALIAS = "reply+secret@simplelogin.co"
 BASE_YAML = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:

@@ -47,7 +47,7 @@ from aliaster.transport import ProviderReceipt
 YAML = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -68,8 +68,8 @@ policy:
 """
 
 DISABLED_YAML = YAML.replace(
-    "    alias: x@quaciz.com\n",
-    "    alias: x@quaciz.com\n    state: DISABLED\n",
+    "    alias: x@example.edu\n",
+    "    alias: x@example.edu\n    state: DISABLED\n",
     1,
 )
 

@@ -24,7 +24,7 @@ fn yaml(grants: &str, recipient_block: &str) -> String {
         "\
 identities:
   paper:
-    alias: paper@quaciz.com
+    alias: paper@example.edu
     mailbox: personal-gmail
     state: ACTIVE
     send_mode: allow
@@ -97,7 +97,7 @@ async fn open_fixture(text: &str, verified: bool, failing_provider: bool) -> Fix
         assert_eq!(state, GateState::VerifiedOpen);
     }
     let mut aliases = BTreeMap::new();
-    aliases.insert("paper".to_string(), "paper@quaciz.com".to_string());
+    aliases.insert("paper".to_string(), "paper@example.edu".to_string());
     let (transport, mailbox) = RecordingTransport::new(aliases);
     let provider = if failing_provider {
         MemoryAliasProvider::failing()
@@ -125,7 +125,7 @@ fn filter() -> TransportAddressFilter {
     TransportAddressFilter::new(
         std::iter::empty::<String>(),
         std::iter::empty::<[u8; 32]>(),
-        ["paper@quaciz.com"],
+        ["paper@example.edu"],
     )
 }
 
@@ -311,9 +311,9 @@ async fn search_get_and_reply_scrub_reverse_aliases() {
         raw_participants: vec![
             "support@cursor.com".to_string(),
             "ra+bob@simplelogin.co".to_string(),
-            "paper@quaciz.com".to_string(),
+            "paper@example.edu".to_string(),
         ],
-        scope_addresses: vec!["paper@quaciz.com".to_string()],
+        scope_addresses: vec!["paper@example.edu".to_string()],
         labels: vec!["INBOX".to_string(), "via simplelogin.co".to_string()],
     });
     let found = call(
@@ -340,7 +340,7 @@ async fn search_get_and_reply_scrub_reverse_aliases() {
     assert_clean(&got.payload);
     assert_eq!(got.payload["subject"], Value::Null);
     let participants = got.payload["participants"].as_array().unwrap();
-    assert!(participants.iter().any(|item| item == "paper@quaciz.com"));
+    assert!(participants.iter().any(|item| item == "paper@example.edu"));
     assert!(participants.iter().any(|item| item == "support@cursor.com"));
     let reply = call(
         &mut fixture.runtime,
@@ -390,8 +390,8 @@ async fn send_only_grant_cannot_read() {
         provider_thread_id: "gth-x".to_string(),
         subject: Some("ultra".to_string()),
         snippet: Some("ticket".to_string()),
-        raw_participants: vec!["paper@quaciz.com".to_string()],
-        scope_addresses: vec!["paper@quaciz.com".to_string()],
+        raw_participants: vec!["paper@example.edu".to_string()],
+        scope_addresses: vec!["paper@example.edu".to_string()],
         labels: vec!["INBOX".to_string()],
     });
     let search = call(
@@ -470,7 +470,7 @@ async fn runtime_refuses_missing_policy_and_agent() {
         "\
 identities:
   paper:
-    alias: paper@quaciz.com
+    alias: paper@example.edu
     mailbox: personal-gmail
     state: ACTIVE
     send_mode: allow

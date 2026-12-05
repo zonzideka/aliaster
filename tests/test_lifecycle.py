@@ -34,7 +34,7 @@ from tests.helpers import StubAliasProvider
 YAML = """
 identities:
   shopping.amazon:
-    alias: orders@quaciz.com
+    alias: orders@example.edu
     mailbox: personal-gmail
     alias_provider: simplelogin-primary
     transport: gmail-api-a
@@ -128,7 +128,7 @@ def test_primary_path_and_recovery_are_attributed(tmp_path: Path) -> None:
             alias_provider=provider,
         )
         assert [item.public_address for item in provider.disabled] == [
-            "orders@quaciz.com"
+            "orders@example.edu"
         ]
         recovered = mapping.registry.transition(
             compromised.identity_id,

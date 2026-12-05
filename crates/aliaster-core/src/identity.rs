@@ -140,7 +140,7 @@ mod tests {
         let identity = Identity {
             id: IdentityId::from_name("paper").unwrap(),
             name: "paper".to_string(),
-            public_alias: "paper@quaciz.com".to_string(),
+            public_alias: "paper@example.edu".to_string(),
             mailbox_selector: "personal-gmail".to_string(),
             alias_provider_selector: None,
             transport_selector: None,
@@ -156,7 +156,7 @@ mod tests {
             },
         };
         let rendered = format!("{identity:?}");
-        assert!(rendered.contains("paper@quaciz.com"));
+        assert!(rendered.contains("paper@example.edu"));
         assert!(rendered.contains("[REDACTED]"));
         assert!(!rendered.contains("vendor-secret"));
         assert_eq!(identity.id.as_str(), "idn:paper");
