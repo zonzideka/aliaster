@@ -18,7 +18,7 @@ mod refs;
 mod scrub;
 mod traits;
 
-pub use agent::{assert_agent_payload, AGENT_FORBIDDEN_FIELDS};
+pub use agent::{assert_agent_payload, AGENT_FORBIDDEN_FIELDS, MAIL_MCP_TOOLS};
 pub use case::{Case, CaseStatus};
 pub use domain_policy::{AliasRecord, DomainPolicy};
 pub use error::{AliasterError, ErrorCode};

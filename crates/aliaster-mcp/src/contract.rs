@@ -1,17 +1,14 @@
 //! Frozen four-tool catalog. Schemas match `mail_contract.py`.
 
+use aliaster_core::MAIL_MCP_TOOLS;
 use serde_json::{json, Map, Value};
 
 pub const SERVER_NAME: &str = "aliaster";
 pub const PROTOCOL_VERSIONS: &[&str] = &["2024-11-05", "2025-03-26", "2025-06-18"];
 pub const DEFAULT_PROTOCOL: &str = "2024-11-05";
 
-pub const CATALOG: [&str; 4] = [
-    "mail.send_mail",
-    "mail.reply_thread",
-    "mail.search_mail",
-    "mail.get_thread",
-];
+/// Re-export of [`aliaster_core::MAIL_MCP_TOOLS`]. Gate writers must use the same array.
+pub const CATALOG: [&str; 4] = MAIL_MCP_TOOLS;
 
 const INSTRUCTIONS: &str = "\
 Mail Identity Agent tools. Catalog is exactly mail.send_mail, \

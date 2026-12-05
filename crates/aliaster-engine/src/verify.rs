@@ -11,7 +11,7 @@ use crate::workspace::{
 };
 use aliaster_core::{
     normalize_email, AliasterError, ErrorCode, IdentitiesDocument, IdentityState, PolicyConfig,
-    RecipientMode,
+    RecipientMode, MAIL_MCP_TOOLS,
 };
 use aliaster_store::{CaseStore, StoreWrite};
 use async_trait::async_trait;
@@ -512,12 +512,7 @@ fn write_gate_files(
     std::fs::create_dir_all(&dir).map_err(|_| AliasterError::config("cannot create .aliaster"))?;
     let open = state == GateState::VerifiedOpen;
     let tools: Vec<&str> = if open {
-        vec![
-            "mail.send_mail",
-            "mail.reply_thread",
-            "mail.search_mail",
-            "mail.get_thread",
-        ]
+        MAIL_MCP_TOOLS.to_vec()
     } else {
         Vec::new()
     };
