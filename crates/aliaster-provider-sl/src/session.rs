@@ -617,7 +617,11 @@ fn mailbox_usable(item: &Value) -> bool {
     item.get("active").and_then(Value::as_bool) != Some(false)
 }
 
-fn signed_suffix_for_domain(options: &Value, domain: &str) -> Option<String> {
+/// Pick the unique signed suffix whose host equals `domain`.
+///
+/// Host comparison is exact. A suffix for `notexample.com` must not win when
+/// the allowlisted domain is `example.com` (Python P1-2 regression).
+pub(crate) fn signed_suffix_for_domain(options: &Value, domain: &str) -> Option<String> {
     let target = hostname(domain)?;
     let suffixes = options.get("suffixes")?.as_array()?;
     let mut matches = Vec::new();
@@ -714,4 +718,64 @@ fn id_string(value: &Value) -> Option<String> {
     json_i64(Some(value))
         .map(|id| id.to_string())
         .or_else(|| json_str(Some(value)))
+}
+
+#[cfg(test)]
+mod signed_suffix_tests {
+    use super::signed_suffix_for_domain;
+    use serde_json::json;
+
+    #[test]
+    fn exact_domain_wins_over_substring_neighbor() {
+        let options = json!({
+            "suffixes": [
+                {
+                    "suffix": "@notexample.com",
+                    "signed_suffix": ".notexample.com.signed"
+                },
+                {
+                    "suffix": "@example.com",
+                    "signed_suffix": ".example.com.signed"
+                }
+            ]
+        });
+        assert_eq!(
+            signed_suffix_for_domain(&options, "example.com").as_deref(),
+            Some(".example.com.signed")
+        );
+        assert_eq!(
+            signed_suffix_for_domain(&options, "notexample.com").as_deref(),
+            Some(".notexample.com.signed")
+        );
+    }
+
+    #[test]
+    fn substring_only_suffix_is_not_selected() {
+        let options = json!({
+            "suffixes": [
+                {
+                    "suffix": "@notexample.com",
+                    "signed_suffix": ".notexample.com.signed"
+                }
+            ]
+        });
+        assert_eq!(signed_suffix_for_domain(&options, "example.com"), None);
+    }
+
+    #[test]
+    fn ambiguous_exact_matches_refuse() {
+        let options = json!({
+            "suffixes": [
+                {
+                    "suffix": "@example.com",
+                    "signed_suffix": ".example.com.one"
+                },
+                {
+                    "hostname": "example.com",
+                    "signed_suffix": ".example.com.two"
+                }
+            ]
+        });
+        assert_eq!(signed_suffix_for_domain(&options, "example.com"), None);
+    }
 }
