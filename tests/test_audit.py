@@ -14,13 +14,13 @@ def test_audit_is_append_only_and_omits_secrets(tmp_path: Path) -> None:
     path = tmp_path / "nested" / "audit.log"
     config = Config(api_key="super-secret-key", audit_log_path=path)
     log = AuditLog.from_config(config)
-    log.record("contact.create", alias="x@quaciz.com", contact="hi@cursor.com", status="ok")
-    log.record("alias.toggle", alias="x@quaciz.com", status="denied")
+    log.record("contact.create", alias="x@example.edu", contact="hi@cursor.com", status="ok")
+    log.record("alias.toggle", alias="x@example.edu", status="denied")
     text = path.read_text(encoding="utf-8")
     lines = [line for line in text.splitlines() if line]
     assert len(lines) == 2
     assert "contact.create" in text
-    assert "x@quaciz.com" in text
+    assert "x@example.edu" in text
     assert "hi@cursor.com" in text
     assert "super-secret-key" not in text
     assert "Authentication" not in text
@@ -42,7 +42,7 @@ def test_audit_never_writes_key_even_when_fields_contain_it(tmp_path: Path) -> N
     log = AuditLog(path, secrets=(key,))
     log.record(
         f"alias.toggle Authentication: {key}",
-        alias=f"x@quaciz.com/{key}",
+        alias=f"x@example.edu/{key}",
         contact=f"Authorization: Bearer {key}",
         status=f"error: Authentication: {key}",
     )

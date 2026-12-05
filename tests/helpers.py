@@ -75,7 +75,7 @@ def register_inbound_refs(
 def sample_alias(**overrides: Any) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "id": 1,
-        "email": "x@quaciz.com",
+        "email": "x@example.edu",
         "name": "Cursor",
         "enabled": True,
         "creation_timestamp": 1586195834,

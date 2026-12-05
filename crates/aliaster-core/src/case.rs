@@ -64,7 +64,7 @@ mod tests {
             identity_id: None,
             recipient: Some("team@paper.design".to_string()),
             gmail_thread_id: None,
-            reverse_alias: Some(HiddenTransportAddress::new("ra+paper@quaciz.com")),
+            reverse_alias: Some(HiddenTransportAddress::new("ra+paper@example.edu")),
             simplelogin_contact_id: None,
             status: CaseStatus::Open,
             agent: None,

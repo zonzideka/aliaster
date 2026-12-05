@@ -63,7 +63,7 @@ RESERVED_TABLES = (
     "provider_capabilities",
     "identity_confirmations",
 )
-KNOWN_NAMES = ("cursor", "github", "x@quaciz.com", "gh@quaciz.com")
+KNOWN_NAMES = ("cursor", "github", "x@example.edu", "gh@example.edu")
 
 
 def _assert_no_echo(exc: RequestIdConflictError, *needles: str) -> None:
@@ -199,7 +199,7 @@ def test_same_content_send_replays_once_for_alias_or_name(tmp_path: Path) -> Non
     mapping, adapter, client, session = _send_setup(tmp_path)
     by_alias = _send_intent(
         request_id="alias-name",
-        identity="x@quaciz.com",
+        identity="x@example.edu",
         subject="same",
         body="same",
     )

@@ -25,7 +25,7 @@ from tests.helpers import StubAliasProvider
 YAML = """
 identities:
   shopping.amazon:
-    alias: orders@quaciz.com
+    alias: orders@example.edu
     mailbox: personal-gmail
     alias_provider: simplelogin-primary
     transport: gmail-api-a
@@ -79,7 +79,7 @@ def test_rotate_to_new_identity_links_and_inherits(tmp_path: Path) -> None:
         rotated, new = mapping.registry.rotate_to_new_identity(
             old.identity_id,
             new_name="shopping.amazon.r2",
-            new_alias="orders2@quaciz.com",
+            new_alias="orders2@example.edu",
             agent="ops",
             reason="burned alias",
             store=store,
@@ -92,7 +92,7 @@ def test_rotate_to_new_identity_links_and_inherits(tmp_path: Path) -> None:
         assert new.alias_provider == old.alias_provider
         assert new.transport == old.transport
         assert new.send_mode == old.send_mode
-        assert new.alias == "orders2@quaciz.com"
+        assert new.alias == "orders2@example.edu"
         assert new.correspondents == ()
         assert mapping.registry.resolve("shopping.amazon").state == STATE_ROTATED
         assert mapping.registry.resolve("shopping.amazon.r2").state == STATE_CREATED
@@ -113,7 +113,7 @@ def test_rotate_disabled_by_policy_fails_closed(tmp_path: Path) -> None:
         with pytest.raises(InvalidLifecycleTransitionError, match="new-identity rotation is disabled"):
             mapping.registry.rotate_to_new_identity(
                 old.identity_id, new_name="shopping.amazon.r2",
-                new_alias="orders2@quaciz.com", agent="ops", reason="x", store=store,
+                new_alias="orders2@example.edu", agent="ops", reason="x", store=store,
             )
         assert mapping.registry.resolve("shopping.amazon").state == STATE_DISABLED
         assert mapping.registry.get("idn:shopping.amazon.r2") is None
@@ -130,7 +130,7 @@ def test_rotate_requires_disabled_source(tmp_path: Path) -> None:
         with pytest.raises(InvalidLifecycleTransitionError):
             mapping.registry.rotate_to_new_identity(
                 old.identity_id, new_name="shopping.amazon.r2",
-                new_alias="orders2@quaciz.com", agent="ops", reason="x", store=store,
+                new_alias="orders2@example.edu", agent="ops", reason="x", store=store,
             )
 
 
@@ -141,7 +141,7 @@ def test_rotate_alias_collision_fails_closed(tmp_path: Path) -> None:
         with pytest.raises(IdentityConfigError, match="duplicate alias"):
             mapping.registry.rotate_to_new_identity(
                 old.identity_id, new_name="shopping.amazon.r2",
-                new_alias="orders@quaciz.com",  # same as old alias
+                new_alias="orders@example.edu",  # same as old alias
                 agent="ops", reason="x", store=store,
             )
 
@@ -152,7 +152,7 @@ def test_rotate_requires_new_name_and_alias(tmp_path: Path) -> None:
         old = _drive_to_disabled(mapping, store)
         with pytest.raises(IdentityConfigError, match="new identity name is required"):
             mapping.registry.rotate_to_new_identity(
-                old.identity_id, new_name="  ", new_alias="orders2@quaciz.com",
+                old.identity_id, new_name="  ", new_alias="orders2@example.edu",
                 agent="ops", reason="x", store=store,
             )
         with pytest.raises(IdentityConfigError, match="alias must be an email"):
@@ -179,7 +179,7 @@ def test_cli_new_identity_only_for_rotated(slctl_env: Path) -> None:
     result = _runner.invoke(
         app,
         ["identity", "transition", "cursor", "DISABLED", "--new-identity",
-         "--new-name", "cursor.r2", "--new-alias", "c2@quaciz.com",
+         "--new-name", "cursor.r2", "--new-alias", "c2@example.edu",
          "--agent", "ops", "--reason", "x"],
     )
     assert result.exit_code == 1
@@ -201,7 +201,7 @@ def test_cli_new_identity_disabled_by_policy(slctl_env: Path) -> None:
     result = _runner.invoke(
         app,
         ["identity", "transition", "cursor", "ROTATED", "--new-identity",
-         "--new-name", "cursor.r2", "--new-alias", "c2@quaciz.com",
+         "--new-name", "cursor.r2", "--new-alias", "c2@example.edu",
          "--agent", "ops", "--reason", "x"],
     )
     assert result.exit_code == 1

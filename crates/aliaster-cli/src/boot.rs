@@ -600,7 +600,7 @@ mod tests {
     const YAML: &str = r#"
 identities:
   paper:
-    alias: paper@quaciz.com
+    alias: paper@example.edu
     mailbox: personal-gmail
     state: ACTIVE
     send_mode: allow

@@ -26,10 +26,10 @@ from tests.helpers import register_inbound_refs
 SHARED_YAML = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
   shopping:
-    alias: shop@quaciz.com
+    alias: shop@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -40,7 +40,7 @@ mailboxes:
 SINGLE_YAML = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -110,20 +110,20 @@ def test_identity_can_see_uses_original_addresses_not_participants() -> None:
     hidden = GmailMessageRef(
         message_id="m1",
         thread_id="t1",
-        participants=("x@quaciz.com",),
+        participants=("x@example.edu",),
         scope_addresses=(REVERSE,),
     )
-    assert identity_can_see(hidden, alias="x@quaciz.com", known_thread_ids=frozenset()) is False
+    assert identity_can_see(hidden, alias="x@example.edu", known_thread_ids=frozenset()) is False
     assert (
-        identity_can_see(hidden, alias="x@quaciz.com", known_thread_ids=frozenset({"t1"}))
+        identity_can_see(hidden, alias="x@example.edu", known_thread_ids=frozenset({"t1"}))
         is True
     )
     cased = GmailMessageRef(
         message_id="m2",
         thread_id="t2",
-        scope_addresses=("X@Quaciz.com", "friend@example.com"),
+        scope_addresses=("X@example.edu", "friend@example.com"),
     )
-    assert identity_can_see(cased, alias=" x@quaciz.com ", known_thread_ids=frozenset()) is True
+    assert identity_can_see(cased, alias=" x@example.edu ", known_thread_ids=frozenset()) is True
     blank = GmailMessageRef(message_id="m3", thread_id="  ", scope_addresses=())
     assert identity_can_see(blank, alias="", known_thread_ids=frozenset({""})) is False
 
@@ -193,7 +193,7 @@ def test_same_mailbox_identities_cannot_see_each_other(tmp_path: Path) -> None:
     _mapping_obj, adapter, client = _gmail(tmp_path)
     client.seed_inbound(
         account=ACCOUNT,
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         subject="cursor ticket",
         body="cursor only",
@@ -201,7 +201,7 @@ def test_same_mailbox_identities_cannot_see_each_other(tmp_path: Path) -> None:
     )
     shopping = client.seed_inbound(
         account=ACCOUNT,
-        to="Shop <shop@quaciz.com>",
+        to="Shop <shop@example.edu>",
         sender="store@example.com",
         subject="shop receipt",
         body="shopping only",
@@ -229,7 +229,7 @@ def test_same_mailbox_identities_cannot_see_each_other(tmp_path: Path) -> None:
             )
         assert "shop receipt" not in str(exc.value)
         assert "shopping" not in str(exc.value)
-        assert "shop@quaciz.com" not in str(exc.value)
+        assert "shop@example.edu" not in str(exc.value)
 
 
 def test_personal_mail_is_not_visible(tmp_path: Path) -> None:
@@ -250,10 +250,10 @@ def test_personal_mail_is_not_visible(tmp_path: Path) -> None:
         body="visible because of cc",
         rfc_message_id="<cc@example.com>",
     )
-    client.messages[copied["id"]]["cc"] = "X@Quaciz.com"
+    client.messages[copied["id"]]["cc"] = "X@example.edu"
     client.seed_inbound(
         account=ACCOUNT,
-        to="Cursor <X@Quaciz.com>",
+        to="Cursor <X@example.edu>",
         sender="support@cursor.com",
         subject="alias ticket",
         body="for the alias",
@@ -280,7 +280,7 @@ def test_personal_mail_is_not_visible(tmp_path: Path) -> None:
                 adapter=adapter,
                 store=store,
             )
-        assert resolve_identity("cursor", mapping).alias == "x@quaciz.com"
+        assert resolve_identity("cursor", mapping).alias == "x@example.edu"
 
 
 def test_sent_mail_and_reply_are_visible_without_leaking_transport_address(
@@ -403,7 +403,7 @@ def test_forged_or_query_cannot_bypass_the_filter(tmp_path: Path) -> None:
     )
     client.seed_inbound(
         account=ACCOUNT,
-        to="shop@quaciz.com",
+        to="shop@example.edu",
         sender="store@example.com",
         subject="shop note",
         body="receipt",
@@ -411,13 +411,13 @@ def test_forged_or_query_cannot_bypass_the_filter(tmp_path: Path) -> None:
     )
     client.seed_inbound(
         account=ACCOUNT,
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         subject="cursor note",
         body="ticket",
         rfc_message_id="<cursor-or@example.com>",
     )
-    forged = "to:x@quaciz.com OR to:owner@gmail.com OR to:shop@quaciz.com"
+    forged = "to:x@example.edu OR to:owner@gmail.com OR to:shop@example.edu"
     with CaseStore(tmp_path / "cases.db") as store:
         hits = search_mail(
             SearchMailIntent(query=forged, identity="cursor"),
@@ -442,7 +442,7 @@ def test_search_filters_before_max_results(tmp_path: Path) -> None:
     )
     client.seed_inbound(
         account=ACCOUNT,
-        to="shop@quaciz.com",
+        to="shop@example.edu",
         sender="store@example.com",
         subject="alpha shop",
         body="hidden",
@@ -450,7 +450,7 @@ def test_search_filters_before_max_results(tmp_path: Path) -> None:
     )
     client.seed_inbound(
         account=ACCOUNT,
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         subject="alpha cursor one",
         body="visible",
@@ -458,7 +458,7 @@ def test_search_filters_before_max_results(tmp_path: Path) -> None:
     )
     client.seed_inbound(
         account=ACCOUNT,
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         subject="alpha cursor two",
         body="visible",
@@ -483,7 +483,7 @@ def test_get_thread_invisible_matches_missing_thread(tmp_path: Path) -> None:
     _mapping_obj, adapter, client = _gmail(tmp_path)
     shopping = client.seed_inbound(
         account=ACCOUNT,
-        to="shop@quaciz.com",
+        to="shop@example.edu",
         sender="store@example.com",
         subject="shop secret",
         body="do not reveal",
@@ -521,7 +521,7 @@ def test_omitted_identity_does_not_pick_the_first_shared_account_identity(
     mapping, adapter, client = _gmail(tmp_path, SHARED_YAML_WITH_POLICY)
     client.seed_inbound(
         account=ACCOUNT,
-        to="ambiguous@quaciz.com",
+        to="ambiguous@example.edu",
         sender="friend@gmail.com",
         subject="shared mailbox",
         body="not either alias",
@@ -550,7 +550,7 @@ def test_unique_thread_on_a_shared_account_still_infers_its_owner(tmp_path: Path
     _mapping_obj, adapter, client = _gmail(tmp_path)
     seeded = client.seed_inbound(
         account=ACCOUNT,
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         subject="owned by cursor",
         body="hello",
@@ -571,7 +571,7 @@ def test_inbound_reply_is_visible_on_first_get_thread_and_after_search(tmp_path:
     _mapping_obj, adapter, client = _gmail(tmp_path, SINGLE_YAML)
     original = client.seed_inbound(
         account=ACCOUNT,
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         subject="original ticket",
         body="please look",
@@ -630,7 +630,7 @@ def test_each_transport_normalizes_scope_addresses(
     text = f"""
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: box
 mailboxes:
   box:
@@ -642,7 +642,7 @@ mailboxes:
     adapter = transport_type(mapping, client=client)
     seeded = client.seed_inbound(
         account=account,
-        to="Cursor <X@Quaciz.com>",
+        to="Cursor <X@example.edu>",
         sender="support@cursor.com",
         subject="normalized",
         body="hello",
@@ -651,30 +651,30 @@ mailboxes:
     hits = adapter.search("normalized", identity="cursor")
     assert len(hits) == 1
     assert {addr.lower() for addr in hits[0].scope_addresses} == {
-        "x@quaciz.com",
+        "x@example.edu",
         "support@cursor.com",
     }
     assert "scope_addresses" not in hits[0].to_agent_dict()
     view = adapter.get_thread(seeded["threadId"], identity="cursor")
     assert {addr.lower() for addr in view.messages[0].scope_addresses} == {
-        "x@quaciz.com",
+        "x@example.edu",
         "support@cursor.com",
     }
     agent_view = view.to_agent_dict()
     assert "scope_addresses" not in _payload_keys(agent_view)
-    assert "x@quaciz.com" in {addr.lower() for addr in agent_view["participants"]}
+    assert "x@example.edu" in {addr.lower() for addr in agent_view["participants"]}
 
 
 @pytest.mark.parametrize(
     ("field", "header"),
     [
-        ("from", '"x@quaciz.com" <attacker@example.org>'),
-        ("to", '"x@quaciz.com" <attacker@example.org>'),
-        ("cc", '"x@quaciz.com" <attacker@example.org>'),
-        ("from", "attacker@example.org (x@quaciz.com)"),
-        ("to", "attacker@example.org (x@quaciz.com)"),
-        ("cc", "attacker@example.org (x@quaciz.com)"),
-        ("from", '"x@quaciz.com\r\n" <attacker@example.org>'),
+        ("from", '"x@example.edu" <attacker@example.org>'),
+        ("to", '"x@example.edu" <attacker@example.org>'),
+        ("cc", '"x@example.edu" <attacker@example.org>'),
+        ("from", "attacker@example.org (x@example.edu)"),
+        ("to", "attacker@example.org (x@example.edu)"),
+        ("cc", "attacker@example.org (x@example.edu)"),
+        ("from", '"x@example.edu\r\n" <attacker@example.org>'),
     ],
 )
 def test_forged_display_name_cannot_open_or_persist_a_thread(
@@ -706,7 +706,7 @@ def test_forged_display_name_cannot_open_or_persist_a_thread(
         raw = adapter.search(f"forged {field} header", identity="cursor")
         assert len(raw) == 1
         scoped = {addr.lower() for addr in raw[0].scope_addresses}
-        assert "x@quaciz.com" not in scoped
+        assert "x@example.edu" not in scoped
         assert "attacker@example.org" in scoped
         for name in ("cursor", "shopping"):
             hits = search_mail(
@@ -740,7 +740,7 @@ def test_forged_display_name_cannot_open_or_persist_a_thread(
                 )
             assert "forged" not in str(exc.value)
             assert "attacker@example.org" not in str(exc.value)
-            assert "x@quaciz.com" not in str(exc.value)
+            assert "x@example.edu" not in str(exc.value)
         still_hidden = search_mail(
             SearchMailIntent(query=f"followup {field} only", identity="cursor"),
             adapter=adapter,
@@ -762,7 +762,7 @@ def test_each_reader_of_a_shared_thread_can_see_a_later_reply(
     mapping, adapter, client = _gmail(tmp_path)
     original = client.seed_inbound(
         account=ACCOUNT,
-        to="x@quaciz.com, shop@quaciz.com",
+        to="x@example.edu, shop@example.edu",
         sender="vendor@example.com",
         subject="shared original",
         body="both aliases",

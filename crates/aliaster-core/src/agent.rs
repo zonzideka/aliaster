@@ -41,7 +41,7 @@ const AGENT_REF_KEYS: &[&str] = &["message_id", "thread_id"];
 /// needle, forbidden field, or raw provider id to an Agent.
 ///
 /// Whitelisted public aliases are masked before the bare relay-domain scan, so
-/// `mybot@simplelogin.co` and `paper@quaciz.com` are preserved.
+/// `mybot@simplelogin.co` and `paper@example.edu` are preserved.
 pub fn assert_agent_payload(
     payload: &Value,
     filter: &TransportAddressFilter,

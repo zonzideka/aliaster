@@ -486,7 +486,7 @@ def test_running_mcp_refreshes_owned_secret_files_and_honors_host_override(tmp_p
     for name, value in {
         "ALIASTER_CONFIG": str(config), "ALIASTER_CASES": str(tmp_path / "cases.db"),
         "ALIASTER_AGENT": "grok-bot",
-        "SIMPLELOGIN_API_KEY_FILE": str(key_file), "ALIASTER_DOMAIN_ALLOWLIST": "quaciz.com",
+        "SIMPLELOGIN_API_KEY_FILE": str(key_file), "ALIASTER_DOMAIN_ALLOWLIST": "example.edu",
     }.items():
         monkeypatch.setenv(name, value)
     with MailMcpServer.from_env(gmail_client=FakeGmailClient()) as server:

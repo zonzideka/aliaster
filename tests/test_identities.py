@@ -15,10 +15,10 @@ from aliaster.identities import (
 SAMPLE = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
   github:
-    alias: github@quaciz.com
+    alias: github@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -38,7 +38,7 @@ def test_schema_version_missing_loads_without_rewriting(tmp_path: Path) -> None:
     mapping = load_identities(path)
     assert path.read_bytes() == before
     assert "schema_version" not in path.read_text(encoding="utf-8")
-    assert resolve_identity("cursor", mapping).alias == "x@quaciz.com"
+    assert resolve_identity("cursor", mapping).alias == "x@example.edu"
 
 
 def test_schema_version_supported_value_loads(tmp_path: Path) -> None:
@@ -47,7 +47,7 @@ def test_schema_version_supported_value_loads(tmp_path: Path) -> None:
         f"schema_version: {IDENTITIES_SCHEMA_VERSION}\nnote: kept{SAMPLE}",
     )
     mapping = load_identities(path)
-    assert resolve_identity("github", mapping).alias == "github@quaciz.com"
+    assert resolve_identity("github", mapping).alias == "github@example.edu"
 
 
 def test_schema_version_newer_than_supported_fails_closed(tmp_path: Path) -> None:
@@ -68,10 +68,10 @@ def test_load_and_resolve_by_name_and_alias(tmp_path: Path) -> None:
     assert mapping.mailboxes["personal-gmail"]["provider"] == "gmail"
 
     by_name = resolve_identity("cursor", mapping)
-    assert by_name.alias == "x@quaciz.com"
+    assert by_name.alias == "x@example.edu"
     assert by_name.mailbox == "personal-gmail"
 
-    by_alias = resolve_identity("X@QUACIZ.COM", mapping)
+    by_alias = resolve_identity("X@example.edu", mapping)
     assert by_alias.name == "cursor"
     assert by_alias.mailbox == "personal-gmail"
 
@@ -83,7 +83,7 @@ def test_unknown_identity_lists_known_names(tmp_path: Path) -> None:
     message = str(exc.value)
     assert "cursor" in message
     assert "github" in message
-    assert "x@quaciz.com" in message
+    assert "x@example.edu" in message
 
 
 def test_empty_identity_rejected(tmp_path: Path) -> None:
@@ -107,10 +107,10 @@ def test_duplicate_alias_rejected(tmp_path: Path) -> None:
         """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
   other:
-    alias: X@quaciz.com
+    alias: X@example.edu
     mailbox: personal-gmail
 """,
     )
@@ -125,7 +125,7 @@ def test_find_path_uses_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     found = find_identities_path()
     assert found == path
     mapping = load_identities()
-    assert resolve_identity("cursor", mapping).alias == "x@quaciz.com"
+    assert resolve_identity("cursor", mapping).alias == "x@example.edu"
 
 
 def test_find_path_missing_env_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -171,7 +171,7 @@ def test_mailboxes_section_required(tmp_path: Path) -> None:
         """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 """,
     )
@@ -185,7 +185,7 @@ def test_unknown_mailbox_ref_fails(tmp_path: Path) -> None:
         """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmai
 mailboxes:
   personal-gmail:
@@ -202,7 +202,7 @@ def test_empty_mailboxes_rejected(tmp_path: Path) -> None:
         """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes: {}
 """,

@@ -812,7 +812,7 @@ mod tests {
 
     #[tokio::test]
     async fn reply_address_uses_the_stored_hop_or_the_inbound_from() {
-        let aliases = BTreeMap::from([("paper".to_string(), "paper@quaciz.com".to_string())]);
+        let aliases = BTreeMap::from([("paper".to_string(), "paper@example.edu".to_string())]);
         let (transport, mailbox) = RecordingTransport::new(aliases.clone());
         mailbox.seed(RawMessageView {
             provider_message_id: "m-in".to_string(),

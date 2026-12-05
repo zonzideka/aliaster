@@ -55,7 +55,7 @@ def test_cli_unset_allowlist_denies_former_default_domain(
 ) -> None:
     monkeypatch.delenv("ALIASTER_DOMAIN_ALLOWLIST", raising=False)
     with respx.mock(assert_all_called=False) as router:
-        result = runner.invoke(app, ["alias", "get", "x@quaciz.com"])
+        result = runner.invoke(app, ["alias", "get", "x@example.edu"])
     assert result.exit_code == 1
     assert "allowlist" in _output(result).lower()
     assert router.calls.call_count == 0
@@ -94,7 +94,7 @@ def test_cli_readonly_blocks_contact_create(slctl_env: Path, monkeypatch) -> Non
         create = router.post(f"{BASE}/api/aliases/1/contacts").mock(
             return_value=httpx.Response(201, json=sample_contact())
         )
-        result = runner.invoke(app, ["contact", "create", "x@quaciz.com", "hi@cursor.com"])
+        result = runner.invoke(app, ["contact", "create", "x@example.edu", "hi@cursor.com"])
     assert result.exit_code == 1
     assert "readonly" in _output(result).lower()
     assert create.call_count == 0
@@ -110,7 +110,7 @@ def test_cli_contact_create_redacts_reverse_alias_by_default(slctl_env: Path) ->
     respx.post(f"{BASE}/api/aliases/1/contacts").mock(
         return_value=httpx.Response(201, json=sample_contact())
     )
-    result = runner.invoke(app, ["contact", "create", "X@QUACIZ.COM", "hi@cursor.com"])
+    result = runner.invoke(app, ["contact", "create", "X@example.edu", "hi@cursor.com"])
     assert result.exit_code == 0, _output(result)
     assert "reply+abc@simplelogin.co" not in _output(result)
     assert "REVERSE_ALIAS_ADDRESS" not in result.stdout
@@ -135,7 +135,7 @@ def test_cli_contact_create_json_omits_transport_by_default(slctl_env: Path) -> 
         return_value=httpx.Response(201, json=sample_contact())
     )
     result = runner.invoke(
-        app, ["contact", "create", "x@quaciz.com", "hi@cursor.com", "--json"]
+        app, ["contact", "create", "x@example.edu", "hi@cursor.com", "--json"]
     )
     assert result.exit_code == 0, _output(result)
     payload = json.loads(result.stdout)
@@ -160,7 +160,7 @@ def test_cli_contact_create_include_transport_human_and_json(slctl_env: Path) ->
     )
     human = runner.invoke(
         app,
-        ["contact", "create", "x@quaciz.com", "hi@cursor.com", "--include-transport"],
+        ["contact", "create", "x@example.edu", "hi@cursor.com", "--include-transport"],
     )
     assert human.exit_code == 0, _output(human)
     assert "reply+abc@simplelogin.co" in human.stdout
@@ -171,7 +171,7 @@ def test_cli_contact_create_include_transport_human_and_json(slctl_env: Path) ->
         [
             "contact",
             "create",
-            "x@quaciz.com",
+            "x@example.edu",
             "hi@cursor.com",
             "--json",
             "--include-transport",
@@ -197,7 +197,7 @@ def _mock_alias_contacts() -> None:
 @respx.mock
 def test_cli_contact_list_redacts_by_default(slctl_env: Path) -> None:
     _mock_alias_contacts()
-    result = runner.invoke(app, ["contact", "list", "x@quaciz.com"])
+    result = runner.invoke(app, ["contact", "list", "x@example.edu"])
     assert result.exit_code == 0, _output(result)
     assert "REVERSE_ALIAS_ADDRESS" not in result.stdout
     assert "reply+abc@simplelogin.co" not in _output(result)
@@ -209,7 +209,7 @@ def test_cli_contact_list_redacts_by_default(slctl_env: Path) -> None:
 @respx.mock
 def test_cli_contact_list_json_omits_transport_by_default(slctl_env: Path) -> None:
     _mock_alias_contacts()
-    result = runner.invoke(app, ["contact", "list", "x@quaciz.com", "--json"])
+    result = runner.invoke(app, ["contact", "list", "x@example.edu", "--json"])
     assert result.exit_code == 0, _output(result)
     payload = json.loads(result.stdout)
     assert isinstance(payload, list) and payload
@@ -225,14 +225,14 @@ def test_cli_contact_list_json_omits_transport_by_default(slctl_env: Path) -> No
 def test_cli_contact_list_include_transport(slctl_env: Path) -> None:
     _mock_alias_contacts()
     human = runner.invoke(
-        app, ["contact", "list", "x@quaciz.com", "--include-transport"]
+        app, ["contact", "list", "x@example.edu", "--include-transport"]
     )
     assert human.exit_code == 0, _output(human)
     assert "REVERSE_ALIAS_ADDRESS" in human.stdout
     assert "reply+abc@simplelogin.co" in human.stdout
 
     dumped = runner.invoke(
-        app, ["contact", "list", "x@quaciz.com", "--json", "--include-transport"]
+        app, ["contact", "list", "x@example.edu", "--json", "--include-transport"]
     )
     assert dumped.exit_code == 0, _output(dumped)
     payload = json.loads(dumped.stdout)
@@ -245,7 +245,7 @@ def test_cli_contact_list_readonly_still_redacts(
 ) -> None:
     monkeypatch.setenv("ALIASTER_READONLY", "1")
     _mock_alias_contacts()
-    result = runner.invoke(app, ["contact", "list", "x@quaciz.com", "--json"])
+    result = runner.invoke(app, ["contact", "list", "x@example.edu", "--json"])
     assert result.exit_code == 0, _output(result)
     payload = json.loads(result.stdout)
     assert "reverse_alias_address" not in payload[0]
@@ -262,7 +262,7 @@ def test_cli_toggle_enable_noop_when_already_enabled(slctl_env: Path) -> None:
     toggle = respx.post(f"{BASE}/api/aliases/1/toggle").mock(
         return_value=httpx.Response(200, json={"enabled": False})
     )
-    result = runner.invoke(app, ["alias", "toggle", "x@quaciz.com", "--enable"])
+    result = runner.invoke(app, ["alias", "toggle", "x@example.edu", "--enable"])
     assert result.exit_code == 0, _output(result)
     assert "already enabled" in result.stdout.lower()
     assert toggle.call_count == 0
@@ -285,7 +285,7 @@ def test_audit_failure_after_toggle_does_not_fail_cli(
         raise OSError("disk full")
 
     monkeypatch.setattr("aliaster.slctl.audit.AuditLog.record", boom)
-    result = runner.invoke(app, ["alias", "toggle", "x@quaciz.com"])
+    result = runner.invoke(app, ["alias", "toggle", "x@example.edu"])
     assert result.exit_code == 0, _output(result)
     assert toggle.call_count == 1
     assert "toggled" in result.stdout
@@ -328,11 +328,11 @@ def test_cli_identity_list_and_resolve_without_api_key(
     assert listed.exit_code == 0, _output(listed)
     payload = json.loads(listed.stdout)
     assert payload["identities"][0]["name"] == "cursor"
-    assert payload["identities"][0]["alias"] == "x@quaciz.com"
+    assert payload["identities"][0]["alias"] == "x@example.edu"
 
     resolved = runner.invoke(app, ["identity", "resolve", "cursor"])
     assert resolved.exit_code == 0, _output(resolved)
-    assert "x@quaciz.com" in resolved.stdout
+    assert "x@example.edu" in resolved.stdout
     assert "personal-gmail" in resolved.stdout
 
     missing = runner.invoke(app, ["identity", "resolve", "nope"])
@@ -340,11 +340,11 @@ def test_cli_identity_list_and_resolve_without_api_key(
     detail = _output(missing)
     assert "unknown identity" in detail.lower()
     assert "cursor" in detail
-    assert "x@quaciz.com" in detail
+    assert "x@example.edu" in detail
 
 
 def _mock_alias_disable(*, enabled: bool = True):  # noqa: ANN202
-    """Mock SimpleLogin resolve + toggle for ``x@quaciz.com`` (sample identities)."""
+    """Mock SimpleLogin resolve + toggle for ``x@example.edu`` (sample identities)."""
     alias = sample_alias(enabled=enabled)
     respx.get(f"{BASE}/api/v2/aliases").mock(
         return_value=httpx.Response(200, json={"aliases": [alias]})
@@ -405,7 +405,7 @@ def test_cli_identity_transition_is_attributed_and_redacted(slctl_env: Path) -> 
         "reason": "pause routing",
     }
     blob = result.stdout.lower()
-    assert "x@quaciz.com" not in blob
+    assert "x@example.edu" not in blob
     assert "alias_id" not in blob
     assert "identity_id" not in blob
     assert "mailbox" not in blob
@@ -460,7 +460,7 @@ def test_cli_identity_transition_compromised_disables_alias(slctl_env: Path) -> 
     blob = (result.stdout + result.stderr).lower()
     assert "reverse_alias" not in blob
     assert "reply+" not in blob
-    assert "x@quaciz.com" not in blob
+    assert "x@example.edu" not in blob
 
     listed = runner.invoke(app, ["identity", "list", "--json"])
     assert listed.exit_code == 0, _output(listed)
@@ -495,7 +495,7 @@ def test_cli_identity_transition_compromised_fail_closed_if_disable_fails(
     )
     assert result.exit_code != 0
     blob = _output(result).lower()
-    assert "x@quaciz.com" not in blob
+    assert "x@example.edu" not in blob
     assert "reverse_alias" not in blob
     listed = runner.invoke(app, ["identity", "list", "--json"])
     assert listed.exit_code == 0, _output(listed)
@@ -577,7 +577,7 @@ def test_cli_prepare_send_include_transport_without_json(slctl_env: Path) -> Non
     assert result.exit_code == 0, _output(result)
     payload = json.loads(result.stdout)
     assert payload["identity"] == "cursor"
-    assert payload["alias"] == "x@quaciz.com"
+    assert payload["alias"] == "x@example.edu"
     assert payload["recipient"] == "support@cursor.com"
     assert "reverse_alias_address" not in payload
     assert "reply+abc@simplelogin.co" not in result.stdout
@@ -710,7 +710,7 @@ policy:
     agents:
       - grok-bot
     mailbox: personal-gmail
-    alias_domain: quaciz.com
+    alias_domain: example.edu
     send_mode: allow
 """
 
@@ -724,7 +724,7 @@ def _mock_alias_create() -> None:
             200,
             json={
                 "suffixes": [
-                    {"suffix": "@quaciz.com", "signed_suffix": ".quaciz.com.signed"}
+                    {"suffix": "@example.edu", "signed_suffix": ".example.edu.signed"}
                 ],
                 "mailboxes": [{"id": 1, "email": "mailbox@example.com"}],
             },
@@ -733,7 +733,7 @@ def _mock_alias_create() -> None:
     respx.post(f"{BASE}/api/v3/alias/custom/new").mock(
         return_value=httpx.Response(
             201,
-            json={"id": 42, "email": "site-amazon.com@quaciz.com"},
+            json={"id": 42, "email": "site-amazon.com@example.edu"},
         )
     )
 
@@ -769,7 +769,7 @@ def test_cli_identity_provision_json_and_redaction(
     assert "alias_id" not in blob
     assert "42" not in blob
     assert "reverse" not in blob
-    assert "quaciz.com" not in blob
+    assert "example.edu" not in blob
     assert "simplelogin" not in blob
 
     again = runner.invoke(
@@ -809,7 +809,7 @@ def test_cli_identity_provision_deny_does_not_create_alias(
     )
     create = respx.post(f"{BASE}/api/v3/alias/custom/new").mock(
         return_value=httpx.Response(
-            201, json={"id": 42, "email": "site-amazon.com@quaciz.com"}
+            201, json={"id": 42, "email": "site-amazon.com@example.edu"}
         )
     )
     result = runner.invoke(

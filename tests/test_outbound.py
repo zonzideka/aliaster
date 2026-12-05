@@ -24,7 +24,7 @@ BASE = "https://app.simplelogin.io"
 IDENTITIES = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -37,7 +37,7 @@ def _session(tmp_path: Path, **overrides: object) -> SlctlSession:
         "api_key": "test-api-key-not-real",
         "base_url": BASE,
         "audit_log_path": tmp_path / "audit.log",
-        "domain_allowlist": ("quaciz.com",),
+        "domain_allowlist": ("example.edu",),
     }
     kwargs.update(overrides)
     return SlctlSession(Config(**kwargs))  # type: ignore[arg-type]
@@ -67,7 +67,7 @@ def test_prepare_send_resolves_and_creates_contact(tmp_path: Path) -> None:
     with _session(tmp_path) as session:
         result = prepare_send_transport("cursor", "support@cursor.com", session=session, mapping=mapping)
     assert result.identity == "cursor"
-    assert result.alias == "x@quaciz.com"
+    assert result.alias == "x@example.edu"
     assert result.mailbox == "personal-gmail"
     assert result.recipient == "support@cursor.com"
     assert result.reverse_alias_address == "reply+abc@simplelogin.co"
@@ -146,7 +146,7 @@ def test_prepare_send_name_is_not_defined() -> None:
 def test_prepare_send_result_repr_omits_reverse_alias() -> None:
     result = PrepareSendResult(
         identity="cursor",
-        alias="x@quaciz.com",
+        alias="x@example.edu",
         recipient="support@cursor.com",
         reverse_alias_address="reply+secret@simplelogin.co",
         existed=False,

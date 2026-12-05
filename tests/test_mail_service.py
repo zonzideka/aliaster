@@ -60,7 +60,7 @@ def test_env_bootstrap_four_operations_and_persistent_idempotency(standalone):
             "body": original_body, "subject": "  exact subject  ", "request_id": "standalone-send",
         })
         assert not sent.is_error, sent.payload
-        client.seed_inbound(account="personal-primary", to="x@quaciz.com", sender="support@cursor.com", subject="incoming", body="help")
+        client.seed_inbound(account="personal-primary", to="x@example.edu", sender="support@cursor.com", subject="incoming", body="help")
         found = service.call_tool("mail.search_mail", {"query": "incoming", "identity": "cursor"})
         assert not found.is_error, found.payload
         tid = found.payload["results"][0]["thread_id"]
@@ -146,7 +146,7 @@ def test_status_is_local_safe_and_does_not_claim_mailbox_verification(standalone
     assert status["mailbox_verified"] is status["credentials_verified"] is False
     assert status["identities"] == [{"identity": "cursor", "state": "ACTIVE", "send_mode": "allow"}]
     assert status["grants"] == ["READ", "REPLY", "SEND"]
-    assert "x@quaciz.com" not in result.stdout
+    assert "x@example.edu" not in result.stdout
     assert "personal-primary" not in result.stdout
     assert str(standalone) not in result.stdout
 

@@ -25,7 +25,7 @@ from aliaster.transport import (
 YAML = """
 identities:
   news.example:
-    alias: news@quaciz.com
+    alias: news@example.edu
     mailbox: imap-box
     transport: imap-a
     send_mode: new-thread
@@ -130,7 +130,7 @@ def test_get_thread_and_search_are_redacted(tmp_path: Path) -> None:
 
     client.seed_inbound(
         account="primary",
-        to="news@quaciz.com",
+        to="news@example.edu",
         subject="Invoice 42",
         body="please pay",
         sender="billing@example.com",

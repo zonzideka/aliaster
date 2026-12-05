@@ -12,7 +12,8 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OPERATOR_DOMAIN = "quaciz.com"
+# Historical operator domain, not spelled as a literal in this tree.
+OPERATOR_DOMAIN = bytes((113, 117, 97, 99, 105, 122, 46, 99, 111, 109)).decode("ascii")
 
 # Paths operators and agents are told to copy. Keep this list short.
 PUBLIC_SURFACES = (
@@ -30,8 +31,8 @@ def test_public_example_surfaces_omit_operator_domain() -> None:
         if OPERATOR_DOMAIN in text:
             offenders.append(path.relative_to(ROOT).as_posix())
     assert offenders == [], (
-        "public example/init surfaces must not name the private operator "
-        f"domain {OPERATOR_DOMAIN}; use example.com instead: {offenders}"
+        "public example/init surfaces must not name a private operator "
+        f"domain; use example.com instead: {offenders}"
     )
 
 

@@ -32,10 +32,10 @@ from tests.helpers import register_inbound_refs
 YAML = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
   github:
-    alias: gh@quaciz.com
+    alias: gh@example.edu
     mailbox: work-gmail
 mailboxes:
   personal-gmail:
@@ -49,10 +49,10 @@ mailboxes:
 SHARED_YAML = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
   shopping:
-    alias: shop@quaciz.com
+    alias: shop@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -78,7 +78,7 @@ policy:
 INCOMPLETE_YAML = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -123,7 +123,7 @@ def _seed_cursor(adapter: GmailAdapter, client: FakeGmailClient, **kwargs: objec
     binding = adapter.resolve_identity("cursor")
     data: dict[str, object] = {
         "account": binding.runtime_label,
-        "to": "x@quaciz.com",
+        "to": "x@example.edu",
         "sender": "support@cursor.com",
         "body": "please look at this ticket",
         "subject": "help with ultra",
@@ -168,7 +168,7 @@ def test_happy_get_thread(tmp_path: Path) -> None:
         assert payload["snippet"]
         assert "please look" in payload["snippet"]
         assert "support@cursor.com" in payload["participants"]
-        assert "x@quaciz.com" in payload["participants"]
+        assert "x@example.edu" in payload["participants"]
         assert "INBOX" in payload["labels"]
         assert payload["messages"][0]["message_id"] != seeded["id"]
         assert is_message_ref(payload["messages"][0]["message_id"])
@@ -273,7 +273,7 @@ def test_redacts_forbidden_fields_on_leaky_provider_payload(tmp_path: Path) -> N
     seeded = _seed_cursor(
         adapter,
         client,
-        to="x@quaciz.com, reply+secret@simplelogin.co",
+        to="x@example.edu, reply+secret@simplelogin.co",
     )
     with CaseStore(tmp_path / "cases.db") as store:
         _message_ref, thread_ref = register_inbound_refs(store, seeded)
@@ -284,7 +284,7 @@ def test_redacts_forbidden_fields_on_leaky_provider_payload(tmp_path: Path) -> N
         )
         payload = result.to_dict()
         _assert_agent_clean(payload)
-        assert "x@quaciz.com" in payload["participants"]
+        assert "x@example.edu" in payload["participants"]
         assert "reply+secret@simplelogin.co" not in str(payload)
         hits = search_mail(
             SearchMailIntent(query="ultra", identity="cursor"),
@@ -310,7 +310,7 @@ def test_redacts_reverse_alias_across_all_simplelogin_relay_domains(
     seeded = _seed_cursor(
         adapter,
         client,
-        to=f"x@quaciz.com, {reverse_alias}",
+        to=f"x@example.edu, {reverse_alias}",
         subject=f"fwd leaked {reverse_alias} address",
         body=f"contact us at {reverse_alias} for followup",
     )
@@ -449,7 +449,7 @@ def test_inferred_identity_without_capable_transport_fails_closed_on_get_thread(
     the thread through the injected adapter.
     """
     mapping, adapter, client = _setup(tmp_path, text=SHARED_YAML_WITH_POLICY)
-    seeded = _seed_cursor(adapter, client, to="x@quaciz.com")
+    seeded = _seed_cursor(adapter, client, to="x@example.edu")
     forced = replace(mapping.registry.resolve("cursor"), transport="himalaya")
     mapping.registry.register(forced)
     with CaseStore(tmp_path / "cases.db") as store:
@@ -465,7 +465,7 @@ def test_inferred_identity_without_capable_transport_fails_closed_on_get_thread(
 SINGLE_YAML_WITH_POLICY = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:

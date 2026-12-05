@@ -28,10 +28,10 @@ from tests.helpers import register_inbound_refs
 YAML = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
   github:
-    alias: gh@quaciz.com
+    alias: gh@example.edu
     mailbox: work-gmail
 mailboxes:
   personal-gmail:
@@ -92,7 +92,7 @@ def _seed_cursor(adapter: GmailAdapter, client: FakeGmailClient, **kwargs: objec
     binding = adapter.resolve_identity("cursor")
     data = {
         "account": binding.runtime_label,
-        "to": "x@quaciz.com",
+        "to": "x@example.edu",
         "body": "please look at this ticket",
         "subject": "help",
     }
@@ -487,14 +487,14 @@ def test_incomplete_mailbox_fails_closed(tmp_path: Path) -> None:
     yaml = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
     provider: gmail
 """
     mapping, adapter, client = _setup(tmp_path, text=yaml)
-    inbound = client.seed_inbound(account="personal-primary", to="x@quaciz.com")
+    inbound = client.seed_inbound(account="personal-primary", to="x@example.edu")
     with CaseStore(tmp_path / "cases.db") as store:
         thread_ref = register_inbound_refs(store, inbound)[1]
         with pytest.raises(IdentityConfigError):

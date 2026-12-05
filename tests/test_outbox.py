@@ -47,7 +47,7 @@ from aliaster.transaction import (
 YAML = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -622,7 +622,7 @@ def test_agent_cannot_route_cursor_through_another_mailbox(tmp_path: Path) -> No
     yaml = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
   work:
     alias: w@example.com
@@ -661,7 +661,7 @@ def test_missing_mailbox_account_fails_closed(tmp_path: Path) -> None:
     yaml = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:

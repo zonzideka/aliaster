@@ -194,7 +194,7 @@ def test_connector_has_no_hardcoded_operator_domain_or_account() -> None:
     assert "example.com" not in blob
     assert "aliases.example" not in blob
     assert "@" not in blob or "${" in blob
-    for needle in ("quaciz.com", "cursor.com", "gmail.com"):
+    for needle in (bytes((113, 117, 97, 99, 105, 122, 46, 99, 111, 109)).decode("ascii"), "cursor.com", "gmail.com"):
         assert needle not in blob.lower()
     assert connector["notes"]["no_hardcoded_operator_domain_or_account"] is True
 

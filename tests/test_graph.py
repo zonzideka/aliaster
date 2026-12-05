@@ -49,7 +49,7 @@ BASE = "https://graph.microsoft.com/v1.0"
 YAML = """
 identities:
   m365.example:
-    alias: m365@quaciz.com
+    alias: m365@example.edu
     mailbox: graph-box
     transport: graph-a
     send_mode: new-thread
@@ -67,7 +67,7 @@ transports:
 YAML_ACTIVE_REPLY = """
 identities:
   m365.example:
-    alias: m365@quaciz.com
+    alias: m365@example.edu
     mailbox: graph-box
     transport: graph-a
     send_mode: reply-only
@@ -156,7 +156,7 @@ _CONVERSATION_MESSAGE = {
     "isDraft": False,
     "subject": "Invoice 42",
     "from": {"emailAddress": {"address": "billing@example.com"}},
-    "toRecipients": [{"emailAddress": {"address": "m365@quaciz.com"}}],
+    "toRecipients": [{"emailAddress": {"address": "m365@example.edu"}}],
     "bodyPreview": "please pay",
 }
 
@@ -241,7 +241,7 @@ def test_fake_send_reconcile_read_search(tmp_path: Path) -> None:
 
     client.seed_inbound(
         account="user",
-        to="m365@quaciz.com",
+        to="m365@example.edu",
         subject="Invoice 42",
         body="please pay",
         sender="billing@example.com",
@@ -255,7 +255,7 @@ def test_fake_reply_stays_in_native_conversation(tmp_path: Path) -> None:
     transport = GraphTransport(_mapping(tmp_path), client=client)
     inbound = client.seed_inbound(
         account="user",
-        to="m365@quaciz.com",
+        to="m365@example.edu",
         thread_id="gconv-in",
         subject="Invoice 42",
         body="please pay",
@@ -326,7 +326,7 @@ def test_fake_reply_skips_unsent_draft_as_create_reply_source(tmp_path: Path) ->
     transport = GraphTransport(_mapping(tmp_path), client=client)
     inbound = client.seed_inbound(
         account="user",
-        to="m365@quaciz.com",
+        to="m365@example.edu",
         thread_id="gconv-in",
         subject="Invoice 42",
         body="please pay",
@@ -367,7 +367,7 @@ def test_identities_for_thread_and_product_reply_thread(tmp_path: Path) -> None:
     transport = GraphTransport(mapping, client=client)
     inbound = client.seed_inbound(
         account="user",
-        to="m365@quaciz.com",
+        to="m365@example.edu",
         thread_id="gconv-in",
         subject="Invoice 42",
         body="please pay",
@@ -433,7 +433,7 @@ def test_identities_for_thread_and_product_reply_thread(tmp_path: Path) -> None:
 
         inbound2 = client.seed_inbound(
             account="user",
-            to="m365@quaciz.com",
+            to="m365@example.edu",
             thread_id="gconv-mcp",
             subject="Follow-up",
             body="second thread",

@@ -155,7 +155,7 @@ aliaster identity resolve <name>
 aliaster prepare-send <identity> <recipient> [--json] [--include-transport] [--case-id ID]
   # INTERNAL — operators only; default human + --json omit reverse_alias_address
 
-aliaster alias list [--domain quaciz.com] [--enabled|--disabled] [--query TEXT]
+aliaster alias list [--domain example.edu] [--enabled|--disabled] [--query TEXT]
 aliaster alias get <email|id>
 aliaster alias toggle <email|id> [--enable|--disable]   # prefer the flag; a bare toggle flips, and a retry is risky
 
@@ -281,8 +281,8 @@ Versioning: SemVer. aliaster MVP = `0.1.x`. Phase A prepare-send = `0.2.0`. Boun
 ### MVP
 
 1. After a real key is configured, `whoami` shows premium / mailbox information that matches the Dashboard
-2. `alias list --domain quaciz.com` can see `x@quaciz.com`
-3. `contact create x@quaciz.com hi@cursor.com --include-transport` returns a usable `reverse_alias_address` (plaintext is not printed by default)
+2. `alias list --domain example.edu` can see `x@example.edu`
+3. `contact create x@example.edu hi@cursor.com --include-transport` returns a usable `reverse_alias_address` (plaintext is not printed by default)
 4. A test message sent to that address through Gmail shows the alias identity to the other party (or in Sent, through the SL receipt logic)
 5. After `alias toggle`, mail to that alias can be blocked / forwarding can be restored
 6. An alias operation on a domain outside the allowlist returns a clear refusal and has no side effect

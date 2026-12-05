@@ -89,7 +89,7 @@ def test_mail_round_trip_and_retries_share_product_boundary(tmp_path, monkeypatc
         assert client.send_calls == 1
         assert len(session.create_contact_calls) == 1
 
-        client.seed_inbound(account="personal-primary", to="x@quaciz.com", sender="support@cursor.com", subject="incoming", body="please help")
+        client.seed_inbound(account="personal-primary", to="x@example.edu", sender="support@cursor.com", subject="incoming", body="please help")
         found = invoke("mail.search_mail", {"identity": "cursor", "query": "incoming"})
         assert found.exit_code == 0, found.output
         payload = json.loads(found.stdout)

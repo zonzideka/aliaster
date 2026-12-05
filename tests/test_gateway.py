@@ -63,7 +63,7 @@ policy:
 BASE = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
     send_mode: {mode}
 mailboxes:
@@ -151,7 +151,7 @@ def _assert_agent_clean(payload: object) -> None:
 def test_allow_permits_send_and_reply_paths() -> None:
     ident = Identity(
         name="cursor",
-        alias="x@quaciz.com",
+        alias="x@example.edu",
         mailbox="personal-gmail",
         send_mode="allow",
     )
@@ -210,7 +210,7 @@ def test_reply_only_allows_native_reply_without_contact(tmp_path: Path) -> None:
     session = FakeSlctlSession()
     seeded = client.seed_inbound(
         account="personal-primary",
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         body="ticket",
         subject="help",
@@ -236,7 +236,7 @@ def test_new_thread_blocks_reply(tmp_path: Path) -> None:
     adapter = GmailAdapter(mapping, client=client)
     seeded = client.seed_inbound(
         account="personal-primary",
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         body="ticket",
         subject="help",
@@ -268,7 +268,7 @@ def test_new_thread_allows_send_mail_reverse_alias(tmp_path: Path) -> None:
             session=session,
         )
         assert result.message_id
-        assert session.create_contact_calls == [("x@quaciz.com", "support@cursor.com")]
+        assert session.create_contact_calls == [("x@example.edu", "support@cursor.com")]
         assert client.send_calls == 1
         assert client.reply_calls == 0
 
@@ -276,7 +276,7 @@ def test_new_thread_allows_send_mail_reverse_alias(tmp_path: Path) -> None:
 def test_created_identity_is_not_agent_usable() -> None:
     ident = Identity(
         name="cursor",
-        alias="x@quaciz.com",
+        alias="x@example.edu",
         mailbox="personal-gmail",
         send_mode="allow",
         state="CREATED",
@@ -297,7 +297,7 @@ def test_created_identity_is_not_agent_usable() -> None:
 def test_unknown_send_mode_fails_closed() -> None:
     ident = Identity(
         name="cursor",
-        alias="x@quaciz.com",
+        alias="x@example.edu",
         mailbox="personal-gmail",
         send_mode="telepathy",
     )
@@ -323,7 +323,7 @@ alias_providers:
     driver: cloudflare
 identities:
   inbound:
-    alias: in@quaciz.com
+    alias: in@example.edu
     mailbox: personal-gmail
     alias_provider: cf
     send_mode: allow
@@ -338,7 +338,7 @@ mailboxes:
     mapping = load_identities(path)
     ident = Identity(
         name="inbound",
-        alias="in@quaciz.com",
+        alias="in@example.edu",
         mailbox="personal-gmail",
         alias_provider="cf",
         send_mode="allow",
@@ -366,11 +366,11 @@ def test_send_does_not_fall_back_to_another_identity(tmp_path: Path) -> None:
     yaml = """
 identities:
   shopping:
-    alias: shop@quaciz.com
+    alias: shop@example.edu
     mailbox: personal-gmail
     send_mode: reply-only
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
     send_mode: allow
 mailboxes:
@@ -414,7 +414,7 @@ policy:
     adapter = GmailAdapter(mapping, client=client)
     seeded = client.seed_inbound(
         account="personal-primary",
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         body="ticket",
         subject="help",
@@ -499,7 +499,7 @@ policy:
     assert mapping.registry.capabilities_allow_active(rec) is True
     seeded = client.seed_inbound(
         account="personal-primary",
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         body="ticket",
         subject="help",
@@ -538,7 +538,7 @@ def test_read_only_allows_get_thread_and_search(tmp_path: Path) -> None:
     adapter = GmailAdapter(mapping, client=client)
     seeded = client.seed_inbound(
         account="personal-primary",
-        to="x@quaciz.com",
+        to="x@example.edu",
         sender="support@cursor.com",
         body="ultra ticket",
         subject="help",

@@ -37,7 +37,7 @@ REVERSE_ALIAS = "reply+secret@simplelogin.co"
 YAML = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -60,7 +60,7 @@ policy:
 YAML_NO_POLICY = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -71,7 +71,7 @@ mailboxes:
 YAML_SEND_ONLY = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
 mailboxes:
   personal-gmail:
@@ -92,11 +92,11 @@ policy:
 YAML_DISABLED_CURSOR = """
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.edu
     mailbox: personal-gmail
     state: DISABLED
   shopping.amazon:
-    alias: orders-7f@quaciz.com
+    alias: orders-7f@example.edu
     mailbox: personal-gmail
     state: ACTIVE
 mailboxes:
@@ -289,7 +289,7 @@ def test_send_reply_get_search_round_trip(tmp_path: Path) -> None:
         assert payload["message_id"]
         assert payload["thread_id"]
         assert payload["case_id"]
-        assert session.create_contact_calls == [("x@quaciz.com", "support@cursor.com")]
+        assert session.create_contact_calls == [("x@example.edu", "support@cursor.com")]
         assert client.send_calls == 1
         assert client.reply_calls == 0
 
@@ -305,7 +305,7 @@ def test_send_reply_get_search_round_trip(tmp_path: Path) -> None:
 
         inbound = client.seed_inbound(
             account="personal-primary",
-            to="x@quaciz.com",
+            to="x@example.edu",
             sender="support@cursor.com",
             subject="help with ultra",
             body="please look at this ticket",
@@ -344,7 +344,7 @@ def test_send_reply_get_search_round_trip(tmp_path: Path) -> None:
         assert set(reply.payload) == {"message_id", "thread_id", "case_id"}
         assert reply.payload["thread_id"] == thread_id
         assert client.reply_calls == 1
-        assert session.create_contact_calls == [("x@quaciz.com", "support@cursor.com")]
+        assert session.create_contact_calls == [("x@example.edu", "support@cursor.com")]
         op = store.get_operation("mcp-send-1")
         assert op is not None
         assert op.state == "sent"
@@ -358,7 +358,7 @@ def test_get_thread_redacts_leaky_provider_payload(tmp_path: Path) -> None:
     try:
         inbound = client.seed_inbound(
             account="personal-primary",
-            to="x@quaciz.com",
+            to="x@example.edu",
             sender="support@cursor.com",
             subject="leaky",
             body="ticket body",
@@ -488,7 +488,7 @@ def test_send_only_grant_cannot_search(tmp_path: Path) -> None:
     try:
         inbound = client.seed_inbound(
             account="personal-primary",
-            to="x@quaciz.com",
+            to="x@example.edu",
             subject="ultra",
             body="ticket",
         )
@@ -684,7 +684,7 @@ def test_non_active_identity_fails_closed_on_all_four_tools(tmp_path: Path) -> N
     try:
         inbound = client.seed_inbound(
             account="personal-primary",
-            to="x@quaciz.com",
+            to="x@example.edu",
             sender="support@cursor.com",
             subject="disabled identity thread",
             body="should not be readable as cursor",
