@@ -569,6 +569,10 @@ fn mailbox_dicts(alias: &Value) -> Vec<Value> {
         .collect()
 }
 
+/// Resolve the forwarding mailbox id by exact email match.
+///
+/// Never fall back to `mailboxes[0]`. Python P1-3 locked that footgun; keep the
+/// Rust path equally strict.
 fn mailbox_id(mailboxes: &[Value], mailbox_email: Option<&str>) -> Result<i64, HttpError> {
     if mailboxes.is_empty() {
         return Err(provider_http(
@@ -714,4 +718,67 @@ fn id_string(value: &Value) -> Option<String> {
     json_i64(Some(value))
         .map(|id| id.to_string())
         .or_else(|| json_str(Some(value)))
+}
+
+#[cfg(test)]
+mod mailbox_id_tests {
+    use super::{mailbox_id, require_mailbox_match};
+    use serde_json::json;
+
+    #[test]
+    fn selects_configured_mailbox_not_index_zero() {
+        let mailboxes = vec![
+            json!({"id": 1, "email": "first@example.com", "verified": true}),
+            json!({"id": 2, "email": "mailbox@example.com", "verified": true}),
+        ];
+        let got = mailbox_id(&mailboxes, Some("mailbox@example.com"));
+        assert!(got.is_ok(), "expected configured mailbox id, got error");
+        assert_eq!(got.ok(), Some(2));
+    }
+
+    #[test]
+    fn refuses_when_only_other_mailboxes_exist() {
+        let mailboxes = vec![json!({"id": 1, "email": "first@example.com", "verified": true})];
+        let err = mailbox_id(&mailboxes, Some("mailbox@example.com"));
+        assert!(err.is_err());
+        assert!(err
+            .err()
+            .unwrap()
+            .error
+            .message
+            .contains("does not uniquely match"));
+    }
+
+    #[test]
+    fn refuses_missing_mailbox_email_binding() {
+        let mailboxes = vec![json!({"id": 1, "email": "first@example.com", "verified": true})];
+        let err = mailbox_id(&mailboxes, None);
+        assert!(err.is_err());
+        assert!(err
+            .err()
+            .unwrap()
+            .error
+            .message
+            .contains("mailbox email binding is required"));
+    }
+
+    #[test]
+    fn reuse_requires_unique_matching_mailbox() {
+        let alias = json!({
+            "mailboxes": [
+                {"email": "first@example.com"},
+                {"email": "mailbox@example.com"}
+            ]
+        });
+        let err = require_mailbox_match(&alias, Some("mailbox@example.com"));
+        assert!(err.is_err());
+        assert!(err
+            .err()
+            .unwrap()
+            .error
+            .message
+            .contains("does not uniquely match the configured mailbox email"));
+        let ok = json!({"mailboxes": [{"email": "mailbox@example.com"}]});
+        assert!(require_mailbox_match(&ok, Some("mailbox@example.com")).is_ok());
+    }
 }
