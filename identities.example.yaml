@@ -33,7 +33,7 @@
 # (reply-only | new-thread | allow | read-only) is enforced by the Policy Gateway.
 identities:
   cursor:
-    alias: x@quaciz.com
+    alias: x@example.com
     mailbox: personal-gmail
     # alias_provider: simplelogin-primary   # internal
     # transport: gmail-api-a                # internal; pin with root transports: if used
@@ -44,10 +44,10 @@ identities:
     # rotation: { new_identity_on_rotate: false }  # per-identity override (decided 2026-09-05;
     #                                              # design of record — see policy.lifecycle below)
   # shopping.amazon:
-  #   alias: orders@quaciz.com
+  #   alias: orders@example.com
   #   mailbox: personal-gmail
   # github:
-  #   alias: github@quaciz.com
+  #   alias: github@example.com
   #   mailbox: personal-gmail
 
 mailboxes:
@@ -150,7 +150,7 @@ policy:
   #   enabled: false
   #   agents: []          # empty = deny
   #   mailbox: personal-gmail
-  #   alias_domain: quaciz.com
+  #   alias_domain: example.com
   #   # alias_provider / transport optional
   #   send_mode: allow
   #   allowed_sites: []   # empty + enabled = any registrable domain
