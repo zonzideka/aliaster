@@ -1,0 +1,4 @@
+interface:
+  display_name: "Aliaster Mail Assistant"
+  short_description: "Standalone mail skill: search and read mail by logical identity, and send or reply when the user authorizes it"
+  default_prompt: "Use $aliaster to find mail for the specified identity and draft a reply. Send only after I authorize it."

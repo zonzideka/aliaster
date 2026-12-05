@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/aliaster-core",
+    "crates/aliaster-store",
+    "crates/aliaster-secrets",
+    "crates/aliaster-provider-sl",
+    "crates/aliaster-transport-gmail",
+    "crates/aliaster-engine",
+    "crates/aliaster-mcp",
+    "crates/aliaster-cli",
+]
+
+[profile.release]
+# Release tarballs must stay under 15 MB. `strip = "symbols"` drops debug
+# info; the packaging script runs `strip` again and fails the build if the
+# binary is still too large.
+strip = "symbols"

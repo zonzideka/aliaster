@@ -1,0 +1,201 @@
+# Template only. Copy to ./identities.yaml (or set ALIASTER_CONFIG).
+# This file is NEVER loaded automatically at runtime.
+# mailboxes: is required; every identity.mailbox must be a key in it.
+# Logical identity → alias. The Agent uses the identity name and does not hard-code an address.
+#
+# Alias domains in this file must also appear in the AliasProvider domain
+# allowlist for the bound driver:
+#   SimpleLogin: ALIASTER_DOMAIN_ALLOWLIST
+#   addy.io: ADDY_DOMAIN_ALLOWLIST
+#   Cloudflare Email Routing: CLOUDFLARE_EMAIL_DOMAIN_ALLOWLIST
+# Unset or empty allowlist is deny-all; there is no hardcoded operator domain.
+#
+# Identity Registry (M1) + AliasProvider catalog (M2) + MailTransport catalog (M3):
+# Optional fields on each identity: id, state, alias_provider, transport,
+# correspondents, send_mode, version, bindings (private — never Agent-visible).
+# Optional root alias_providers: maps selector → driver (simplelogin|addy|cloudflare).
+# Missing alias_providers: unrecognized selectors default to SimpleLogin, but a
+# selector that spells addy/cloudflare still resolves to that driver (never SL
+# fallback). Secrets fail closed. addy.io is inbound + native-reply
+# (send_mode reply-only | read-only). Cloudflare Email Routing is inbound-only
+# (send_mode read-only). allow / new-thread still need SimpleLogin reverse alias.
+# Runtime creds (never YAML): ADDY_API_KEY / ADDY_DOMAIN_ALLOWLIST,
+# CLOUDFLARE_API_TOKEN / CLOUDFLARE_ZONE_ID / CLOUDFLARE_ACCOUNT_ID /
+# CLOUDFLARE_EMAIL_DOMAIN_ALLOWLIST. Empty domain allowlist = deny-all.
+# Optional root transports: maps selector → driver (gmail|himalaya).
+# Missing transports: every selector uses Gmail. Himalaya is an optional
+# bounded-spike driver (not the default). Unknown driver / secrets fail closed.
+# Default state is ACTIVE when alias+mailbox are present (YAML bootstrap).
+# identities.example.yaml is never a runtime fallback.
+#
+# policy: is Identity-owned SEND/REPLY config (no secrets). Missing policy
+# is fail-closed: send_mail / reply_thread deny. Per-identity send_mode
+# (reply-only | new-thread | allow | read-only) is enforced by the Policy Gateway.
+identities:
+  cursor:
+    alias: x@quaciz.com
+    mailbox: personal-gmail
+    # alias_provider: simplelogin-primary   # internal
+    # transport: gmail-api-a                # internal; pin with root transports: if used
+    # correspondents:
+    #   - support@cursor.com
+    # send_mode: allow                      # reply-only | new-thread | allow | read-only
+    # state: ACTIVE                         # CREATED|ACTIVE|COMPROMISED|DISABLED|ROTATED|RETIRED
+    # rotation: { new_identity_on_rotate: false }  # per-identity override (decided 2026-09-05;
+    #                                              # design of record — see policy.lifecycle below)
+  # shopping.amazon:
+  #   alias: orders@quaciz.com
+  #   mailbox: personal-gmail
+  # github:
+  #   alias: github@quaciz.com
+  #   mailbox: personal-gmail
+
+mailboxes:
+  personal-gmail:
+    provider: gmail
+    # Identity-owned non-secret selector. GmailAdapter maps it at runtime:
+    # default: selector == Gmail MCP account label / local OAuth profile name
+    # override: ALIASTER_GMAIL_ACCOUNT_MAP=personal-primary=my-mcp-label
+    # Tokens: GMAIL_OAUTH_TOKEN_PATH / GOOGLE_APPLICATION_CREDENTIALS (never YAML).
+    # Live client: docs/GMAIL.md. Fake only when ALIASTER_GMAIL_FAKE=1.
+    account: personal-primary
+    # Optional forwarding address. Required to match a SimpleLogin mailbox
+    # when auto-provisioning aliases (exact email equality; never index 0).
+    # email: you@your-mailbox.example
+
+# Optional MailTransport catalog (M3 + Himalaya spike). Missing section defaults
+# to Gmail. Himalaya / imap_smtp / graph are optional drivers (honest
+# capabilities; not default). imap_smtp (stdlib IMAP+SMTP) and graph (Microsoft
+# Graph v1.0) support read-only / new-thread only (no native thread reply yet).
+# A fuller Himalaya client is later leftover. Do not uncomment a non-Gmail
+# driver as the default. Creds are env only, never YAML:
+#   imap_smtp: ALIASTER_IMAP_HOST / ALIASTER_SMTP_HOST /
+#              ALIASTER_IMAP_SMTP_USERNAME / ALIASTER_IMAP_SMTP_PASSWORD
+#   graph:     ALIASTER_GRAPH_TOKEN (bearer; OAuth acquisition out of scope)
+# transports:
+#   gmail-api-a:
+#     driver: gmail
+#   # himalaya:
+#   #   driver: himalaya
+#   # imap-primary:
+#   #   driver: imap_smtp
+#   # graph-primary:
+#   #   driver: graph
+
+# Optional AliasProvider catalog (M6). Missing section: unrecognized selectors
+# still default to SimpleLogin, but `addy` / `cloudflare` spellings never
+# silently inherit SimpleLogin. Do not put tokens here.
+# alias_providers:
+#   addy:
+#     driver: addy
+#   cloudflare:
+#     driver: cloudflare
+# Runtime for Himalaya (never YAML secrets): ALIASTER_HIMALAYA_BIN,
+# ALIASTER_HIMALAYA_CONFIG, ALIASTER_HIMALAYA_ACCOUNT_MAP.
+# ALIASTER_HIMALAYA_FAKE=1 is tests/local only.
+
+# SEND policy schema (Identity-owned, fail-closed, no secrets)
+# -----------------------------------------------------------
+# timezone: must be UTC (v1). Daily quota resets at 00:00 UTC.
+#           Asia/Shanghai is not used so day-boundary tests stay deterministic.
+# grants:   map of Agent/principal → list of READ | REPLY | SEND.
+#           READ, REPLY, and SEND are separate. SEND is not inferred from READ.
+#           REPLY is not inferred from READ. SEND also permits reply_thread;
+#           REPLY does not permit send_mail.
+# new_send_recipients (Slice 4a; canonical new-send filter):
+#   mode: deny-new-send (default) | allow-all | allowlist | denylist
+#   recipients / domains: user-entered exact emails and DNS domains (subdomains match)
+#   allow_all_confirmed: required true for allow-all; forbidden otherwise
+#   * is never a mode or list entry. Empty allowlist/denylist is invalid.
+#   Missing section: non-empty legacy allowlist → allowlist; else deny-new-send.
+#   Legacy input cannot infer allow-all or denylist.
+# allowlist: compatibility lists for allowlist mode only. Empty legacy
+#   allowlist is deny-new-send, not allow-all.
+#   reply_thread does not apply the new-send filter to the existing thread
+#   counterpart; future CC/BCC addresses are filtered.
+# daily_quota:
+#   default: non-negative int, per Agent per UTC day (send_mail + reply_thread)
+#   agents:  optional per-principal overrides
+# No human-approval channel in v1. Tokens/OAuth never belong here.
+# MCP mail.* uses ALIASTER_AGENT (env) as the principal; Agent tools
+# cannot pass policy=, mailbox, or agent.
+policy:
+  timezone: UTC
+  grants:
+    grok-bot:
+      - READ
+      - REPLY
+      - SEND
+  new_send_recipients:
+    mode: allowlist
+    recipients: []
+    domains:
+      - cursor.com
+    allow_all_confirmed: false
+  allowlist:
+    recipients: []
+    domains:
+      - cursor.com
+  daily_quota:
+    default: 20
+    # agents:
+    #   grok-bot: 50
+
+  # Identity auto-provision (M5). Default disabled (fail-closed).
+  # Untrusted mail content never triggers this path. Operator CLI:
+  #   slctl identity provision <site> --agent ... --reason ...
+  # Agents do not get a fifth MCP tool; call provision_identity later
+  # if product adds Agent ingress.
+  # provisioning:
+  #   enabled: false
+  #   agents: []          # empty = deny
+  #   mailbox: personal-gmail
+  #   alias_domain: quaciz.com
+  #   # alias_provider / transport optional
+  #   send_mode: allow
+  #   allowed_sites: []   # empty + enabled = any registrable domain
+  #   # Granularity (IMPLEMENTED): default one Identity per registrable domain
+  #   # (PSL provision_key). Unknown strategy fails closed.
+  #   key_strategy: registrable_domain
+  #   # Explicit, operator-only exceptions for same-domain separation. An
+  #   # override only *permits* finer granularity; the distinct logical name is
+  #   # still supplied by a trusted intent, never by untrusted mail content:
+  #   #   slctl identity provision amazon.com --as shopping.amazon.work --reason ...
+  #   # Ambiguous / colliding / non-overridden --as fails closed.
+  #   overrides: []
+  #     # - site: amazon.com
+  #     #   separation: per_account
+
+  # Lifecycle policy (decided 2026-09-05). rotation + retention +
+  # provider_delete are IMPLEMENTED (enforced by `slctl identity transition
+  # --new-identity` and `slctl identity delete-alias`). Defaults preserve
+  # current behavior.
+  # lifecycle:
+  #   rotation:
+  #     # Default: logical name + identity_id stay stable; only bindings change
+  #     # (ROTATED links prev/next history, version increments). Set true to
+  #     # PERMIT minting a fresh linked Identity on rotation (for unlinkability
+  #     # from a burned alias); plain rotation still keeps the name stable. The
+  #     # mint is an explicit operator action (fails closed when this is false):
+  #     #   slctl identity transition <id> ROTATED --new-identity \
+  #     #     --new-name <name> --new-alias <email> --agent ... --reason ...
+  #     new_identity_on_rotate: false
+  #     link_history: true              # always keep the ROTATED history chain
+  #   retention:
+  #     # min_days is enforced: provider delete is blocked until this many days
+  #     # after the RETIRED event. RETIRED keeps the alias resolvable (late
+  #     # inbound, reconcile, audit) meanwhile. disable_on_retire is parsed; the
+  #     # "RETIRED alias is not forwarding" invariant already holds because
+  #     # RETIRED is only reachable from DISABLED (already disabled) or CREATED
+  #     # (never forwarded), so no separate disable runs at retire yet.
+  #     min_days: 30
+  #     disable_on_retire: true
+  #   provider_delete:
+  #     # Physical vendor alias delete is a separate administrative action, never
+  #     # automatic on RETIRED. Operator CLI:
+  #     #   slctl identity delete-alias <id> --admin --reason ...
+  #     enabled: false
+  #     require_admin_grant: true
+  #     block_if_unreconciled: true     # outstanding outbox/case refs fail closed
+  #     min_retention_elapsed: true     # must pass retention.min_days first
+

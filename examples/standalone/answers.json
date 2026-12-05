@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "secrets_in_vault": true,
+  "components": ["core", "policy", "transport.gmail"],
+  "principal": "aliaster-user",
+  "env": {},
+  "send_mode": "read-only",
+  "policy": {
+    "agent": "aliaster-user",
+    "grants": ["READ"],
+    "new_send_recipients": {
+      "mode": "deny-new-send",
+      "recipients": [],
+      "domains": [],
+      "allow_all_confirmed": false
+    },
+    "daily_quota": 20
+  },
+  "identities": [
+    {
+      "name": "personal",
+      "alias": "personal@aliases.example",
+      "mailbox": "personal",
+      "send_mode": "read-only"
+    }
+  ],
+  "mailboxes": {
+    "personal": {
+      "email": "owner@example.net",
+      "account": "primary"
+    }
+  }
+}

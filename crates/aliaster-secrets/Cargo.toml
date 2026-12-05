@@ -1,0 +1,28 @@
+[package]
+name = "aliaster-secrets"
+version = "1.0.0-dev"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "Secret sources for the aliaster Rust rewrite (M1)"
+license = "MIT"
+
+[dependencies]
+aliaster-core = { path = "../aliaster-core" }
+nix = { version = "0.29", features = ["fs", "user"] }
+serde_json = "1"
+sha2 = "0.10"
+zeroize = { version = "1.8", features = ["derive"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "2"
+
+[dev-dependencies]
+aliaster-core = { path = "../aliaster-core" }
+aliaster-store = { path = "../aliaster-store" }
+sha2 = "0.10"
+tempfile = "3"
+
+[[bin]]
+name = "aliaster-secrets-lock-helper"
+path = "src/bin/lock_helper.rs"

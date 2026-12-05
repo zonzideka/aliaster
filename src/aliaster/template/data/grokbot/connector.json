@@ -1,0 +1,124 @@
+{
+  "schema": "aliaster-grokbot-host/v1",
+  "id": "aliaster-bot",
+  "name": "Aliaster Bot",
+  "version": 1,
+  "enabled": false,
+  "enabled_from": "ACTIVE",
+  "command": "${WORKDIR}/.venv/bin/aliaster-mcp",
+  "args": [],
+  "tools": [
+    "mail.send_mail",
+    "mail.reply_thread",
+    "mail.search_mail",
+    "mail.get_thread"
+  ],
+  "mcp_tools": [
+    "mail.send_mail",
+    "mail.reply_thread",
+    "mail.search_mail",
+    "mail.get_thread"
+  ],
+  "env": {
+    "ALIASTER_CONFIG": "${WORKDIR}/identities.yaml",
+    "ALIASTER_CASES": "${WORKDIR}/cases.db",
+    "ALIASTER_AGENT": "${principal}"
+  },
+  "vault_env": {
+    "ADDY_API_KEY": "${secret:ADDY_API_KEY}",
+    "ALIASTER_GRAPH_TOKEN": "${secret:ALIASTER_GRAPH_TOKEN}",
+    "ALIASTER_HIMALAYA_CONFIG": "${secret_file:ALIASTER_HIMALAYA_CONFIG}",
+    "ALIASTER_IMAP_SMTP_PASSWORD": "${secret:ALIASTER_IMAP_SMTP_PASSWORD}",
+    "CLOUDFLARE_API_TOKEN": "${secret:CLOUDFLARE_API_TOKEN}",
+    "GMAIL_OAUTH_TOKEN_PATH": "${secret_file:GMAIL_OAUTH_TOKEN_PATH}",
+    "SIMPLELOGIN_API_KEY": "${secret:SIMPLELOGIN_API_KEY}"
+  },
+  "encrypted_inputs": {
+    "encrypted_text": [
+      {
+        "env_name": "SIMPLELOGIN_API_KEY",
+        "control": "encrypted_text",
+        "placeholder": "${secret:SIMPLELOGIN_API_KEY}",
+        "provider": "simplelogin"
+      },
+      {
+        "env_name": "ADDY_API_KEY",
+        "control": "encrypted_text",
+        "placeholder": "${secret:ADDY_API_KEY}",
+        "provider": "addy"
+      },
+      {
+        "env_name": "CLOUDFLARE_API_TOKEN",
+        "control": "encrypted_text",
+        "placeholder": "${secret:CLOUDFLARE_API_TOKEN}",
+        "provider": "cloudflare"
+      },
+      {
+        "env_name": "ALIASTER_GRAPH_TOKEN",
+        "control": "encrypted_text",
+        "placeholder": "${secret:ALIASTER_GRAPH_TOKEN}"
+      },
+      {
+        "env_name": "ALIASTER_IMAP_SMTP_PASSWORD",
+        "control": "encrypted_text",
+        "placeholder": "${secret:ALIASTER_IMAP_SMTP_PASSWORD}"
+      }
+    ],
+    "encrypted_file": [
+      {
+        "env_name": "ALIASTER_HIMALAYA_CONFIG",
+        "control": "encrypted_file",
+        "placeholder": "${secret_file:ALIASTER_HIMALAYA_CONFIG}"
+      },
+      {
+        "env_name": "GMAIL_OAUTH_TOKEN_PATH",
+        "control": "encrypted_file",
+        "placeholder": "${secret_file:GMAIL_OAUTH_TOKEN_PATH}"
+      }
+    ]
+  },
+  "pin_policy": {
+    "allowed_kinds": [
+      "commit",
+      "tag"
+    ],
+    "forbidden_refs": [
+      "",
+      "develop",
+      "head",
+      "main",
+      "master",
+      "origin/develop",
+      "origin/main",
+      "origin/master"
+    ],
+    "source": "https://github.com/zonzideka/aliaster",
+    "notes": "Host must supply a reviewed full commit SHA (40- or 64-hex) or release tag at deploy. Refs main, master, head, develop, origin/main, origin/master, and origin/develop are rejected for every pin kind."
+  },
+  "full_send_components": [
+    "core",
+    "policy",
+    "alias.simplelogin",
+    "transport.gmail",
+    "mcp"
+  ],
+  "install_extras": [
+    "gmail",
+    "keyring"
+  ],
+  "vault_consumers": [
+    "discovery",
+    "doctor",
+    "mcp"
+  ],
+  "notes": {
+    "venv_local_command": true,
+    "no_hardcoded_operator_domain_or_account": true,
+    "domain_allowlist_from_confirmed_discovery_only": true,
+    "secrets_injected_at_process_launch": true,
+    "secrets_never_copied_to_dotenv": true,
+    "connector_disabled_until_audited_active": true,
+    "empty_allowlist_is_deny_all": true,
+    "host_vendor_schema_not_checked_in": true
+  }
+}

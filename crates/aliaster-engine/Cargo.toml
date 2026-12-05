@@ -1,0 +1,25 @@
+[package]
+name = "aliaster-engine"
+version = "1.0.0-dev"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "Policy gateway, mail service, outbox recovery, and workspace gate (M3)"
+license = "MIT"
+
+[dependencies]
+aliaster-core = { path = "../aliaster-core" }
+aliaster-store = { path = "../aliaster-store" }
+aliaster-secrets = { path = "../aliaster-secrets" }
+aliaster-provider-sl = { path = "../aliaster-provider-sl" }
+aliaster-transport-gmail = { path = "../aliaster-transport-gmail" }
+async-trait = "0.1"
+serde_json = "1"
+serde_yaml_ng = "0.10"
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt"] }
+
+[dev-dependencies]
+rusqlite = { version = "0.32", features = ["bundled"] }
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt"] }
