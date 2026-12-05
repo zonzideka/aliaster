@@ -5,6 +5,14 @@ use crate::refs::{is_message_ref, is_thread_ref, looks_like_provider_mail_id};
 use crate::scrub::TransportAddressFilter;
 use serde_json::Value;
 
+/// Frozen MCP catalog. Order is part of the contract. No fifth tool.
+pub const MAIL_MCP_TOOLS: [&str; 4] = [
+    "mail.send_mail",
+    "mail.reply_thread",
+    "mail.search_mail",
+    "mail.get_thread",
+];
+
 /// Keys that must never appear on an Agent success or error payload.
 pub const AGENT_FORBIDDEN_FIELDS: &[&str] = &[
     "reverse_alias",
@@ -124,4 +132,25 @@ fn leak_error() -> AliasterError {
         ErrorCode::InternalError,
         "agent payload leaked transport secrets",
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MAIL_MCP_TOOLS;
+
+    #[test]
+    fn mail_mcp_tools_are_exactly_four_product_tools() {
+        assert_eq!(
+            MAIL_MCP_TOOLS,
+            [
+                "mail.send_mail",
+                "mail.reply_thread",
+                "mail.search_mail",
+                "mail.get_thread",
+            ]
+        );
+        assert!(!MAIL_MCP_TOOLS
+            .iter()
+            .any(|name| name.contains("prepare_send") || name.contains("contact")));
+    }
 }
