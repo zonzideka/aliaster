@@ -140,7 +140,7 @@ def test_repo_example_yaml_loads_by_explicit_path() -> None:
     example = root / "identities.example.yaml"
     mapping = load_identities(example)
     cursor = resolve_identity("cursor", mapping)
-    assert cursor.alias == "x@quaciz.com"
+    assert cursor.alias == "x@example.com"
     assert cursor.mailbox == "personal-gmail"
     box = mapping.mailbox("personal-gmail")
     assert box.provider == "gmail"
