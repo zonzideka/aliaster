@@ -621,7 +621,7 @@ fn mailbox_usable(item: &Value) -> bool {
 ///
 /// Host comparison is exact. A suffix for `notexample.com` must not win when
 /// the allowlisted domain is `example.com` (Python P1-2 regression).
-pub(crate) fn signed_suffix_for_domain(options: &Value, domain: &str) -> Option<String> {
+fn signed_suffix_for_domain(options: &Value, domain: &str) -> Option<String> {
     let target = hostname(domain)?;
     let suffixes = options.get("suffixes")?.as_array()?;
     let mut matches = Vec::new();
