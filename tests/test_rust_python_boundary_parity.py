@@ -50,32 +50,24 @@ def _rust_string_array(path: Path, name: str) -> tuple[str, ...]:
     return tuple(re.findall(r'"([^"]+)"', match.group(1)))
 
 
-def _rust_enabled_tools_literal(path: Path) -> tuple[str, ...]:
-    text = path.read_text(encoding="utf-8")
-    match = re.search(
-        r'vec!\s*\[\s*"mail\.send_mail",\s*"mail\.reply_thread",\s*'
-        r'"mail\.search_mail",\s*"mail\.get_thread",\s*\]',
-        text,
-        flags=re.S,
-    )
-    assert match is not None, (
-        f"{path.relative_to(ROOT)} must write enabled_tools from the frozen "
-        f"four-tool catalog (mail.send_mail, mail.reply_thread, mail.search_mail, "
-        f"mail.get_thread), matching aliaster.agent.MAIL_MCP_TOOLS / "
-        f"aliaster_mcp::CATALOG"
-    )
-    return tuple(re.findall(r'"([^"]+)"', match.group(0)))
-
-
 def test_mail_mcp_catalog_matches_rust() -> None:
-    rust_catalog = _rust_string_array(MCP_CONTRACT, "CATALOG")
-    assert MAIL_MCP_TOOLS == rust_catalog, (
-        "MAIL_MCP_TOOLS and crates/aliaster-mcp/src/contract.rs CATALOG drifted; "
-        "update both to the same four tools in the same order"
+    rust_core = _rust_string_array(CORE_AGENT, "MAIL_MCP_TOOLS")
+    assert MAIL_MCP_TOOLS == rust_core, (
+        "MAIL_MCP_TOOLS drifted between src/aliaster/agent.py and "
+        "crates/aliaster-core/src/agent.rs; sync both catalogs in the same order"
     )
-    assert _rust_enabled_tools_literal(ENGINE_VERIFY) == MAIL_MCP_TOOLS, (
-        "crates/aliaster-engine/src/verify.rs enabled_tools drifted from "
-        "MAIL_MCP_TOOLS / CATALOG; write the gate from the shared catalog"
+    contract = MCP_CONTRACT.read_text(encoding="utf-8")
+    assert "MAIL_MCP_TOOLS" in contract and "pub const CATALOG" in contract, (
+        "crates/aliaster-mcp/src/contract.rs CATALOG must alias "
+        "aliaster_core::MAIL_MCP_TOOLS so MCP and the gate cannot diverge"
+    )
+    verify = ENGINE_VERIFY.read_text(encoding="utf-8")
+    assert "MAIL_MCP_TOOLS" in verify, (
+        "crates/aliaster-engine/src/verify.rs must write enabled_tools from "
+        "aliaster_core::MAIL_MCP_TOOLS; do not re-list the four tool names"
+    )
+    assert "mail.prepare_send" not in verify, (
+        "verify.rs must not enable mail.prepare_send; prepare_send stays inside the engine"
     )
 
 
