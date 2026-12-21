@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "template_id": "aliaster-bot",
+  "template_version": 1,
+  "secrets_in_vault": true,
+  "provider": "simplelogin",
+  "components": [
+    "core",
+    "alias.simplelogin",
+    "policy",
+    "transport.gmail"
+  ],
+  "env": {
+    "ALIASTER_DOMAIN_ALLOWLIST": "aliases.example",
+    "ALIASTER_AGENT": "grok-bot"
+  },
+  "vault_bindings": {
+    "SIMPLELOGIN_API_KEY": "<vault-revision>",
+    "GMAIL_OAUTH_TOKEN_PATH": "<vault-revision>"
+  },
+  "principal": "grok-bot",
+  "send_mode": "reply-only",
+  "binding": {
+    "domain": "aliases.example",
+    "alias": "shop@aliases.example",
+    "forwarding_destination": "owner@example.net",
+    "identity_name": "shopping"
+  },
+  "policy": {
+    "agent": "grok-bot",
+    "new_send_recipients": {
+      "mode": "deny-new-send",
+      "recipients": [],
+      "domains": [],
+      "allow_all_confirmed": false
+    },
+    "daily_quota": 20,
+    "grants": [
+      "READ",
+      "REPLY"
+    ]
+  },
+  "mail_binding": {
+    "forwarding_destination": "owner@example.net",
+    "mode": "match-forwarding",
+    "transport": "gmail-a",
+    "driver": "gmail",
+    "account_address": "owner@example.net",
+    "fallback_from": null,
+    "fallback_reason": null,
+    "capability_loss": [],
+    "fresh_skip": false,
+    "retain_existing": false
+  },
+  "identities": [
+    {
+      "name": "shopping",
+      "alias": "shop@aliases.example",
+      "mailbox": "forwarding",
+      "state": "CREATED",
+      "send_mode": "reply-only",
+      "transport": "gmail-a"
+    }
+  ],
+  "mailboxes": {
+    "forwarding": {
+      "email": "owner@example.net",
+      "account": "gmail-a"
+    }
+  }
+}

@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  push:
+    branches: [master, develop]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: [self-hosted, aliaster]
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      # Use the host CPython (deadsnakes) in a venv. actions/setup-python's
+      # standalone builds on this runner look for dist-packages, so isolated
+      # `python -I` subprocesses cannot see a pip install in site-packages.
+      - name: Set up Python ${{ matrix.python-version }}
+        run: |
+          set -euo pipefail
+          py="python${{ matrix.python-version }}"
+          command -v "$py"
+          "$py" --version
+          "$py" -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+      - name: Install package with dev, gmail, and keyring extras
+        run: |
+          python -m pip install -e ".[dev,gmail,keyring]"
+      - name: Run tests
+        run: pytest -q
+
+  package:
+    runs-on: [self-hosted, aliaster]
+    env:
+      PIPX_HOME: ${{ github.workspace }}/.pipx
+      PIPX_BIN_DIR: ${{ github.workspace }}/.pipx/bin
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        run: |
+          set -euo pipefail
+          python3.12 --version
+          python3.12 -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+      - name: Build a wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+          test -f dist/*.whl
+      - name: Install the wheel with pipx (full extra)
+        run: |
+          python -m pip install --upgrade pipx
+          mkdir -p "$PIPX_BIN_DIR"
+          echo "$PIPX_BIN_DIR" >> "$GITHUB_PATH"
+          wheel="$(echo dist/*.whl)"
+          test -f "$wheel"
+          python -m pipx install "${wheel}[full]"
+      - name: Smoke-check console scripts and keyring
+        run: |
+          aliaster --help
+          # Offline identities + fake Gmail, then MCP initialize on stdin.
+          # Exit 2 from a missing config is a failure: that path never enters run_stdio.
+          python scripts/smoke_mcp.py --timeout 20
+          "$PIPX_HOME/venvs/aliaster/bin/python" -c "import keyring"
+
+  # Rust workspace checks on the self-hosted aliaster runner.
+  # The golden cases.db test shells out to the frozen Python package, so this
+  # job installs that package before cargo test. The runner stays self-hosted.
+  rust:
+    runs-on: [self-hosted, aliaster]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Python package for golden database tests
+        run: |
+          set -euo pipefail
+          python3.12 --version
+          python3.12 -m venv "$RUNNER_TEMP/aliaster-py"
+          "$RUNNER_TEMP/aliaster-py/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/aliaster-py/bin/python" -m pip install -e .
+          echo "$RUNNER_TEMP/aliaster-py/bin" >> "$GITHUB_PATH"
+          echo "ALIASTER_PYTHON=$RUNNER_TEMP/aliaster-py/bin/python" >> "$GITHUB_ENV"
+      - name: Run Rust checks when a workspace is present
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustc --version
+          cargo --version
+          rustfmt --version
+          cargo clippy --version
+          if [ ! -f Cargo.toml ]; then
+            echo "No Cargo.toml on this branch; rust checks are skipped."
+            exit 0
+          fi
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
+          cargo build -p aliaster-cli --bin aliaster
+          "$ALIASTER_PYTHON" scripts/build_synthetic_backup.py "$RUNNER_TEMP/synthetic-backup"
+          ALIASTER_BIN="$GITHUB_WORKSPACE/target/debug/aliaster" \
+            ALIASTER_PYTHON="$ALIASTER_PYTHON" \
+            scripts/rehearse-cutover.sh --from "$RUNNER_TEMP/synthetic-backup"
+          scripts/package-release.sh x86_64-unknown-linux-gnu
+      - name: Upload the Linux release tarball
+        uses: actions/upload-artifact@v4
+        with:
+          name: aliaster-x86_64-unknown-linux-gnu
+          path: |
+            dist/*.tar.gz
+            dist/*.sha256
+          if-no-files-found: error

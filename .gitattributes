@@ -1,0 +1,8 @@
+# Frozen Python is kept for legacy tests and golden checks. Mark it
+# linguist-vendored so GitHub reports the Rust workspace as the language.
+# crates/**, scripts/, and docs/ are intentionally left unchanged.
+
+src/aliaster/** linguist-vendored
+pyproject.toml linguist-vendored
+MANIFEST.in linguist-vendored
+tests/**/*.py linguist-vendored

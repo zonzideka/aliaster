@@ -1,0 +1,25 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+.DS_Store
+audit.log
+*.log
+identities.yaml
+*.db
+
+# Rust workspace build output
+target/
+
+# Gmail OAuth — never commit tokens or client secrets
+client_secret*.json
+*-token.json
+gmail-token.json
+token.json

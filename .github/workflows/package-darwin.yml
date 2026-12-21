@@ -1,0 +1,27 @@
+name: Package aarch64-apple-darwin
+
+# Manual only. GitHub-hosted runners are unavailable, and this Linux
+# self-hosted runner cannot cross-compile an Apple target without an Apple
+# SDK. Dispatching here prints the operator command and fails on purpose.
+# Run the same script on the Mac instead. This workflow does not tag or
+# publish a release.
+on:
+  workflow_dispatch:
+
+jobs:
+  package-darwin:
+    runs-on: [self-hosted, aliaster]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pack aarch64-apple-darwin when this host is the Mac
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.cargo/bin:$PATH"
+          if [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ]; then
+            scripts/package-release.sh aarch64-apple-darwin
+            exit 0
+          fi
+          echo "This runner is $(uname -s) $(uname -m), not aarch64 Darwin."
+          echo "On the operator Mac, from this checkout, run:"
+          echo "  scripts/package-release.sh aarch64-apple-darwin"
+          exit 1

@@ -1,0 +1,17 @@
+[package]
+name = "aliaster-core"
+version = "1.0.0-dev"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "Pure domain types for the aliaster Rust rewrite (M0)"
+license = "MIT"
+
+[dependencies]
+async-trait = "0.1"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml_ng = "0.10"
+sha2 = "0.10"
+zeroize = "1.8"
