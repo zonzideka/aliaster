@@ -92,27 +92,78 @@ def cmd_after_send(db: Path) -> None:
 
 
 def cmd_snapshot_receipts(db: Path, dest: Path) -> None:
-    with _connect(db) as conn:
-        rows = conn.execute(
-            """
-            SELECT request_id, service_message_id, service_thread_id, updated_at
-            FROM operations
-            WHERE request_id IN (?, ?, ?)
-            ORDER BY request_id
-            """,
-            (PENDING_ID, RECONCILE_ID, NEW_ID),
-        ).fetchall()
-    payload = {
-        str(row[0]): {
-            "service_message_id": row[1],
-            "service_thread_id": row[2],
-            "updated_at": row[3],
-        }
-        for row in rows
-    }
-    if len(payload) != 3:
+    import os
+    import stat
+    from contextlib import closing
+    from tempfile import NamedTemporaryFile
+
+    request_ids = (PENDING_ID, RECONCILE_ID, NEW_ID)
+    fields = ("service_message_id", "service_thread_id", "updated_at")
+
+    def check_destination(source_stat: os.stat_result) -> None:
+        # Compare canonical paths even when the destination symlink is dangling.
+        source_entry = db.parent.resolve(strict=True) / db.name
+        source_path = source_entry.resolve(strict=False)
+        if dest.resolve(strict=False) in (source_entry, source_path):
+            raise ValueError("snapshot aliases database")
+
+        try:
+            destination_stat = dest.stat()
+        except FileNotFoundError:
+            return
+        if stat.S_ISDIR(destination_stat.st_mode):
+            raise ValueError("snapshot destination is a directory")
+        if os.path.samestat(source_stat, destination_stat):
+            raise ValueError("snapshot aliases database")
+
+    try:
+        source_stat = db.stat()
+        check_destination(source_stat)
+        uri = db.absolute().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True)) as conn:
+            rows = conn.execute(
+                """
+                SELECT request_id, state, service_message_id, service_thread_id, updated_at
+                FROM operations
+                WHERE request_id IN (?, ?, ?)
+                ORDER BY request_id
+                LIMIT 4
+                """,
+                request_ids,
+            ).fetchall()
+
+        payload: dict[str, dict[str, str | None]] = {}
+        for request_id, state, *values in rows:
+            if request_id not in request_ids or request_id in payload or state != "sent":
+                raise ValueError("invalid operation")
+            if any(value is not None and not isinstance(value, str) for value in values):
+                raise ValueError("invalid receipt value")
+            payload[request_id] = dict(zip(fields, values))
+        if len(payload) != len(request_ids):
+            raise ValueError("missing operation")
+
+        contents = json.dumps(payload, indent=2) + "\n"
+        temp_path = None
+        try:
+            with NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=dest.parent, delete=False
+            ) as temp:
+                temp_path = Path(temp.name)
+                os.fchmod(temp.fileno(), 0o600)
+                if temp.write(contents) != len(contents):
+                    raise OSError("incomplete snapshot write")
+                temp.flush()
+                os.fsync(temp.fileno())
+            check_destination(source_stat)
+            if not os.path.samestat(source_stat, db.stat()):
+                raise ValueError("snapshot database changed")
+            os.replace(temp_path, dest)
+            temp_path = None
+        finally:
+            if temp_path is not None:
+                temp_path.unlink(missing_ok=True)
+    except (OSError, ValueError, RuntimeError, sqlite3.Error):
         _die("could not snapshot all three operations")
-    dest.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(f"snapshotted service ids {dest}")
 
 
