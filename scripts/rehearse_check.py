@@ -181,6 +181,185 @@ def cmd_cursor(path: Path, command: str) -> None:
 
 
 def main() -> None:
+    if len(sys.argv) > 1 and sys.argv[1] == "--handoff-risk":
+        from decimal import Decimal
+
+        def reject_constant(_constant: str) -> None:
+            raise ValueError("invalid")
+
+        try:
+            if len(sys.argv) != 3:
+                raise ValueError("invalid")
+
+            # Decimal preserves integer tokens without Python's integer string limit.
+            payload = json.loads(
+                sys.argv[2], parse_int=Decimal, parse_constant=reject_constant
+            )
+            if not isinstance(payload, dict):
+                raise ValueError("invalid")
+            left, right = payload.get("left"), payload.get("right")
+            if not isinstance(left, dict) or not isinstance(right, dict):
+                raise ValueError("invalid")
+
+            counts = (left.get("switches"), right.get("switches"), payload.get("limit"))
+            if any(not isinstance(count, Decimal) or count < 0 for count in counts):
+                raise ValueError("invalid")
+            a, b, limit = map(int, counts)
+        except (ValueError, RecursionError):
+            print('{"error":"invalid"}')
+            raise SystemExit(2)
+
+        score = min(a, b)
+        blocked = int(score > limit)
+        margin = limit - score
+        dominant = 1 if a > b else 2 if a < b else 0
+        # Format wide results as plain JSON integers without changing global limits.
+        print(
+            f'{{"score":{Decimal(score):f},"blocked":{blocked},'
+            f'"margin":{Decimal(margin):f},"dominant":{dominant}}}'
+        )
+        return
+    if len(sys.argv) > 1 and sys.argv[1] == "--case-handoff":
+        def _case_handoff_reject(_case_handoff_constant):
+            raise ValueError("invalid")
+
+        try:
+            _case_handoff_detail = len(sys.argv) == 4 and sys.argv[3] == "--detail"
+            if len(sys.argv) != 3 and not _case_handoff_detail:
+                raise ValueError("invalid")
+
+            _case_handoff_records = json.loads(
+                sys.argv[2],
+                parse_int=lambda _case_handoff_s: (_case_handoff_s,),
+                parse_float=lambda _case_handoff_s: (_case_handoff_s,),
+                parse_constant=_case_handoff_reject,
+            )
+            if not isinstance(_case_handoff_records, list):
+                raise ValueError("invalid")
+
+            _case_handoff_groups = {}
+            for _case_handoff_record in _case_handoff_records:
+                if not isinstance(_case_handoff_record, dict):
+                    raise ValueError("invalid")
+                _case_handoff_case_id = _case_handoff_record.get("case_id")
+                _case_handoff_agent = _case_handoff_record.get("agent")
+                if (
+                    not isinstance(_case_handoff_case_id, str)
+                    or not _case_handoff_case_id.strip()
+                    or not isinstance(_case_handoff_agent, str)
+                    or not _case_handoff_agent.strip()
+                ):
+                    raise ValueError("invalid")
+                _case_handoff_groups.setdefault(_case_handoff_case_id, []).append(
+                    _case_handoff_agent
+                )
+        except (ValueError, RecursionError):
+            print(json.dumps({"error": "invalid"}, separators=(",", ":")))
+            raise SystemExit(2)
+
+        _case_handoff_result = {
+            "groups": len(_case_handoff_groups),
+            "switches": 0,
+            "repeats": 0,
+            "unstable": 0,
+        }
+        if _case_handoff_detail:
+            _case_handoff_result["relapses"] = 0
+
+        for _case_handoff_agents in _case_handoff_groups.values():
+            _case_handoff_switches = 0
+            _case_handoff_previous = _case_handoff_agents[0]
+            _case_handoff_seen = {_case_handoff_previous}
+            for _case_handoff_agent in _case_handoff_agents[1:]:
+                if _case_handoff_agent == _case_handoff_previous:
+                    _case_handoff_result["repeats"] += 1
+                else:
+                    _case_handoff_switches += 1
+                    if _case_handoff_detail and _case_handoff_agent in _case_handoff_seen:
+                        _case_handoff_result["relapses"] += 1
+                    _case_handoff_seen.add(_case_handoff_agent)
+                    _case_handoff_previous = _case_handoff_agent
+            _case_handoff_result["switches"] += _case_handoff_switches
+            if _case_handoff_switches >= 2:
+                _case_handoff_result["unstable"] += 1
+
+        print(json.dumps(_case_handoff_result))
+        return
+    if len(sys.argv) > 1 and sys.argv[1] == "--identity-handoff":
+        def _identity_handoff_reject(_identity_handoff_constant):
+            raise ValueError("invalid")
+
+        def _identity_handoff_parse_integer(_identity_handoff_integer):
+            # Only strings are accepted in the required fields. A numeric
+            # placeholder preserves that check without converting long integers.
+            return 0
+
+        try:
+            _identity_handoff_detail = len(sys.argv) == 4 and sys.argv[3] == "--detail"
+            if len(sys.argv) != 3 and not _identity_handoff_detail:
+                raise ValueError("invalid")
+
+            _identity_handoff_records = json.loads(
+                sys.argv[2],
+                parse_int=_identity_handoff_parse_integer,
+                parse_constant=_identity_handoff_reject,
+            )
+            if not isinstance(_identity_handoff_records, list):
+                raise ValueError("invalid")
+
+            _identity_handoff_groups = {}
+            for _identity_handoff_record in _identity_handoff_records:
+                if not isinstance(_identity_handoff_record, dict):
+                    raise ValueError("invalid")
+                _identity_handoff_id = _identity_handoff_record.get("identity_id")
+                _identity_handoff_agent = _identity_handoff_record.get("agent")
+                if (
+                    not isinstance(_identity_handoff_id, str)
+                    or not _identity_handoff_id.strip()
+                    or not isinstance(_identity_handoff_agent, str)
+                    or not _identity_handoff_agent.strip()
+                ):
+                    raise ValueError("invalid")
+                _identity_handoff_groups.setdefault(_identity_handoff_id, []).append(
+                    _identity_handoff_agent
+                )
+        except (ValueError, RecursionError):
+            print(json.dumps({"error": "invalid"}, separators=(",", ":")))
+            raise SystemExit(2)
+
+        _identity_handoff_result = {
+            "groups": len(_identity_handoff_groups),
+            "switches": 0,
+            "repeats": 0,
+            "unstable": 0,
+        }
+        if _identity_handoff_detail:
+            _identity_handoff_result["relapses"] = 0
+
+        for _identity_handoff_agents in _identity_handoff_groups.values():
+            _identity_handoff_previous = None
+            _identity_handoff_seen = set()
+            _identity_handoff_switches = 0
+            for _identity_handoff_agent in _identity_handoff_agents:
+                if _identity_handoff_previous is not None:
+                    if _identity_handoff_agent == _identity_handoff_previous:
+                        _identity_handoff_result["repeats"] += 1
+                    else:
+                        _identity_handoff_switches += 1
+                        if (
+                            _identity_handoff_detail
+                            and _identity_handoff_agent in _identity_handoff_seen
+                        ):
+                            _identity_handoff_result["relapses"] += 1
+                if _identity_handoff_detail:
+                    _identity_handoff_seen.add(_identity_handoff_agent)
+                _identity_handoff_previous = _identity_handoff_agent
+            _identity_handoff_result["switches"] += _identity_handoff_switches
+            if _identity_handoff_switches >= 2:
+                _identity_handoff_result["unstable"] += 1
+
+        print(json.dumps(_identity_handoff_result))
+        return
     if len(sys.argv) < 2:
         _die("usage: scripts/rehearse_check.py <command> ...")
     command = sys.argv[1]
