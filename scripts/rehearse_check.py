@@ -117,27 +117,59 @@ def cmd_snapshot_receipts(db: Path, dest: Path) -> None:
 
 
 def cmd_unchanged(db: Path, snapshot: Path) -> None:
-    before = json.loads(snapshot.read_text(encoding="utf-8"))
-    with _connect(db) as conn:
-        for request_id, expected in before.items():
-            row = conn.execute(
-                """
-                SELECT service_message_id, service_thread_id, updated_at, state
-                FROM operations WHERE request_id = ?
-                """,
-                (request_id,),
-            ).fetchone()
-            if row is None:
-                _die(f"replay lost {request_id}")
-            if str(row[3]) != "sent":
-                _die(f"replay changed {request_id} to {row[3]}")
-            actual = {
-                "service_message_id": row[0],
-                "service_thread_id": row[1],
-                "updated_at": row[2],
-            }
-            if actual != expected:
-                _die(f"replay rewrote {request_id}")
+    from contextlib import closing
+
+    def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        result: dict[str, object] = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("duplicate JSON key")
+            result[key] = value
+        return result
+
+    def reject_constant(_constant: str) -> None:
+        raise ValueError("invalid JSON constant")
+
+    try:
+        before = json.loads(
+            snapshot.read_text(encoding="utf-8"),
+            object_pairs_hook=unique_object,
+            parse_constant=reject_constant,
+        )
+    except (OSError, ValueError, RecursionError):
+        _die("invalid receipt snapshot")
+
+    request_ids = (PENDING_ID, RECONCILE_ID, NEW_ID)
+    fields = ("service_message_id", "service_thread_id", "updated_at")
+    if not isinstance(before, dict) or before.keys() != set(request_ids):
+        _die("invalid receipt snapshot")
+    for receipt in before.values():
+        if (
+            not isinstance(receipt, dict)
+            or receipt.keys() != set(fields)
+            or any(value is not None and not isinstance(value, str) for value in receipt.values())
+        ):
+            _die("invalid receipt snapshot")
+
+    try:
+        uri = db.absolute().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True)) as conn:
+            for request_id in request_ids:
+                row = conn.execute(
+                    """
+                    SELECT service_message_id, service_thread_id, updated_at, state
+                    FROM operations WHERE request_id = ?
+                    """,
+                    (request_id,),
+                ).fetchone()
+                if row is None:
+                    _die("replay operation missing")
+                if str(row[3]) != "sent":
+                    _die("replay operation is not sent")
+                if row[:3] != tuple(before[request_id][field] for field in fields):
+                    _die("replay receipt changed")
+    except (OSError, ValueError, sqlite3.Error):
+        _die("could not read rehearsal database")
     print("python replay left service ids unchanged")
 
 
