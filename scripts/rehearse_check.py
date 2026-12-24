@@ -181,6 +181,44 @@ def cmd_cursor(path: Path, command: str) -> None:
 
 
 def main() -> None:
+    if len(sys.argv) > 1 and sys.argv[1] == "--handoff-risk":
+        from decimal import Decimal
+
+        def reject_constant(_constant: str) -> None:
+            raise ValueError("invalid")
+
+        try:
+            if len(sys.argv) != 3:
+                raise ValueError("invalid")
+
+            # Decimal preserves integer tokens without Python's integer string limit.
+            payload = json.loads(
+                sys.argv[2], parse_int=Decimal, parse_constant=reject_constant
+            )
+            if not isinstance(payload, dict):
+                raise ValueError("invalid")
+            left, right = payload.get("left"), payload.get("right")
+            if not isinstance(left, dict) or not isinstance(right, dict):
+                raise ValueError("invalid")
+
+            counts = (left.get("switches"), right.get("switches"), payload.get("limit"))
+            if any(not isinstance(count, Decimal) or count < 0 for count in counts):
+                raise ValueError("invalid")
+            a, b, limit = map(int, counts)
+        except (ValueError, RecursionError):
+            print('{"error":"invalid"}')
+            raise SystemExit(2)
+
+        score = min(a, b)
+        blocked = int(score > limit)
+        margin = limit - score
+        dominant = 1 if a > b else 2 if a < b else 0
+        # Format wide results as plain JSON integers without changing global limits.
+        print(
+            f'{{"score":{Decimal(score):f},"blocked":{blocked},'
+            f'"margin":{Decimal(margin):f},"dominant":{dominant}}}'
+        )
+        return
     if len(sys.argv) > 1 and sys.argv[1] == "--case-handoff":
         def _case_handoff_reject(_case_handoff_constant):
             raise ValueError("invalid")
