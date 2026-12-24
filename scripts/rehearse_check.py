@@ -95,6 +95,7 @@ def cmd_snapshot_receipts(db: Path, dest: Path) -> None:
     import os
     import stat
     from contextlib import closing
+    from io import FileIO
     from tempfile import NamedTemporaryFile
 
     request_ids = (PENDING_ID, RECONCILE_ID, NEW_ID)
@@ -142,18 +143,57 @@ def cmd_snapshot_receipts(db: Path, dest: Path) -> None:
         if len(payload) != len(request_ids):
             raise ValueError("missing operation")
 
-        contents = json.dumps(payload, indent=2) + "\n"
+        contents = (json.dumps(payload, indent=2) + "\n").encode("utf-8")
         temp_path = None
         try:
-            with NamedTemporaryFile(
-                mode="w", encoding="utf-8", dir=dest.parent, delete=False
-            ) as temp:
+            # Use unbuffered I/O so closing cannot retry a failed write.
+            temp = NamedTemporaryFile(
+                mode="wb", buffering=0, dir=dest.parent, delete=False
+            )
+            owner = None
+            raw_file = None
+            try:
                 temp_path = Path(temp.name)
-                os.fchmod(temp.fileno(), 0o600)
+                try:
+                    # Retain the raw stream even if entering the wrapper fails.
+                    raw_file = temp.file
+                    entered = temp.__enter__()
+                    fd = entered.file.fileno()
+                    owner = entered
+                except AttributeError as exc:
+                    raise OSError("invalid temporary file wrapper") from exc
+                os.fchmod(fd, 0o600)
                 if temp.write(contents) != len(contents):
                     raise OSError("incomplete snapshot write")
                 temp.flush()
-                os.fsync(temp.fileno())
+                os.fsync(fd)
+            finally:
+                cleanup_error = None
+                try:
+                    temp.close()
+                except BaseException as exc:
+                    cleanup_error = exc
+                try:
+                    if owner is not None:
+                        owner.__exit__(None, None, None)
+                except BaseException as exc:
+                    if cleanup_error is None:
+                        cleanup_error = exc
+                try:
+                    try:
+                        if cleanup_error is not None:
+                            # The closer tracks its own state for finalizer warnings.
+                            temp._closer.close()
+                    finally:
+                        # FileIO.close is idempotent and bypasses wrapper delegation.
+                        if raw_file is not None:
+                            FileIO.close(raw_file)
+                except BaseException as exc:
+                    if cleanup_error is None:
+                        cleanup_error = exc
+            # An exception from writing or syncing propagates before this point.
+            if cleanup_error is not None:
+                raise cleanup_error
             check_destination(source_stat)
             if not os.path.samestat(source_stat, db.stat()):
                 raise ValueError("snapshot database changed")
