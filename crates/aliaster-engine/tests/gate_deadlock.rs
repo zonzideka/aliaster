@@ -23,8 +23,11 @@ impl WorkspaceProbe for RewritingProbe {
     ) -> Result<(), AliasterError> {
         let path = self.root.join("identities.yaml");
         let text = std::fs::read_to_string(&path).expect("yaml");
-        std::fs::write(path, text.replace("paper@example.edu", "shifted@example.edu"))
-            .expect("rewrite");
+        std::fs::write(
+            path,
+            text.replace("paper@example.edu", "shifted@example.edu"),
+        )
+        .expect("rewrite");
         Ok(())
     }
 }
