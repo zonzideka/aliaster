@@ -1,5 +1,7 @@
 import io
 import json
+import subprocess
+import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -150,6 +152,46 @@ class HandoffRiskTests(unittest.TestCase):
                 self.assert_risk(
                     json.dumps({"left": left, "right": right, "limit": 0}),
                     score=1, blocked=1, margin=-1, dominant=1,
+                )
+
+    def test_upstream_cli_outputs_feed_risk(self):
+        script = Path(rc.__file__).resolve()
+        cases = [{"case_id": "case-a", "agent": agent} for agent in ("p", "q", "r")]
+        identities = [
+            {"identity_id": "identity-a", "agent": agent}
+            for agent in ("q", "p", "q", "r")
+        ]
+
+        def run_cli(mode, payload, *flags):
+            completed = subprocess.run(
+                [sys.executable, str(script), mode, json.dumps(payload), *flags],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertEqual(completed.stderr, "")
+            self.assertEqual(completed.stdout.count("\n"), 1)
+            self.assertTrue(completed.stdout.endswith("\n"))
+            result = json.loads(completed.stdout)
+            self.assertIsInstance(result, dict)
+            for value in result.values():
+                self.assertIs(type(value), int)
+            return result
+
+        for flags in ((), ("--detail",)):
+            with self.subTest(flags=flags):
+                left = run_cli("--case-handoff", cases, *flags)
+                right = run_cli("--identity-handoff", identities, *flags)
+                expected_left = {"groups": 1, "switches": 2, "repeats": 0, "unstable": 1}
+                expected_right = {"groups": 1, "switches": 3, "repeats": 0, "unstable": 1}
+                if flags:
+                    expected_left["relapses"] = 0
+                    expected_right["relapses"] = 1
+                self.assertEqual(left, expected_left)
+                self.assertEqual(right, expected_right)
+                self.assertEqual(
+                    run_cli("--handoff-risk", {"left": left, "right": right, "limit": 1}),
+                    {"score": 2, "blocked": 1, "margin": -1, "dominant": 2},
                 )
 
     def test_legacy_dispatch(self):
