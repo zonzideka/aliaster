@@ -113,19 +113,29 @@ class RehearseSnapshotIntegrityTest(unittest.TestCase):
         self._assert_rejected(*_run(self.db, self.snap))
 
     def test_rejects_duplicate_top_level_key(self):
-        _create_db(self.db)
-        body = json.dumps(_snapshot())
-        dup = body[:-1] + ", " + json.dumps(PENDING_ID) + ": " + json.dumps(_record(SENTINEL)) + "}"
-        self._write(dup)
-        self._assert_rejected(*_run(self.db, self.snap))
+        snapshot = _snapshot()
+        snapshot[PENDING_ID] = _record(SENTINEL)
+        _create_db(self.db, snapshot)
+        body = json.dumps(snapshot)
+        duplicate = json.dumps({PENDING_ID: snapshot[PENDING_ID]})[1:]
+        self._write(body[:-1] + ", " + duplicate)
+        code, out, err = _run(self.db, self.snap)
+        self._assert_rejected(code, out, err)
+        self.assertEqual(out, "")
+        self.assertEqual(err, "invalid receipt snapshot\n")
 
     def test_rejects_duplicate_nested_key(self):
-        _create_db(self.db)
-        body = json.dumps(_snapshot())
-        nested = json.dumps(_record("m1"))
-        dup_nested = nested[:-1] + ", \"updated_at\": " + json.dumps(SENTINEL) + "}"
-        self._write(body.replace(nested, dup_nested, 1))
-        self._assert_rejected(*_run(self.db, self.snap))
+        snapshot = _snapshot()
+        snapshot[PENDING_ID] = _record(SENTINEL)
+        _create_db(self.db, snapshot)
+        body = json.dumps(snapshot)
+        nested = json.dumps(snapshot[PENDING_ID])
+        duplicate = json.dumps({"updated_at": snapshot[PENDING_ID]["updated_at"]})[1:]
+        self._write(body.replace(nested, nested[:-1] + ", " + duplicate, 1))
+        code, out, err = _run(self.db, self.snap)
+        self._assert_rejected(code, out, err)
+        self.assertEqual(out, "")
+        self.assertEqual(err, "invalid receipt snapshot\n")
 
     def test_rejects_missing_id(self):
         _create_db(self.db)
@@ -170,10 +180,21 @@ class RehearseSnapshotIntegrityTest(unittest.TestCase):
         self._assert_rejected(*_run(self.db, self.snap))
 
     def test_rejects_malformed_json_and_nonfinite_constants(self):
-        _create_db(self.db)
-        for text in ("{not json", "", "{\"a\": NaN}", "{\"a\": Infinity}", "{\"a\": -Infinity}"):
-            self._write(text)
-            self._assert_rejected(*_run(self.db, self.snap))
+        snapshot = _snapshot()
+        snapshot[PENDING_ID] = _record(SENTINEL)
+        _create_db(self.db, snapshot)
+        body = json.dumps(snapshot)
+        field = f'"updated_at": {json.dumps(SENTINEL)}'
+        cases = [("malformed", "{not json"), ("empty", ""), ("truncated", body[:-1])]
+        for constant in ("NaN", "Infinity", "-Infinity"):
+            cases.append((constant, body.replace(field, f'"updated_at": {constant}', 1)))
+        for name, text in cases:
+            with self.subTest(case=name):
+                self._write(text)
+                code, out, err = _run(self.db, self.snap)
+                self._assert_rejected(code, out, err)
+                self.assertEqual(out, "")
+                self.assertEqual(err, "invalid receipt snapshot\n")
 
     def test_rejects_changed_value(self):
         _create_db(self.db)
