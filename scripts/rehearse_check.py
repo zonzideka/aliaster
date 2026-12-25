@@ -22,58 +22,71 @@ def _die(message: str) -> None:
     raise SystemExit(1)
 
 
-def _connect(path: Path) -> sqlite3.Connection:
-    return sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-
-
-def _version(db: Path) -> int:
-    with _connect(db) as conn:
-        return int(conn.execute("PRAGMA user_version").fetchone()[0])
+def _version(conn: sqlite3.Connection) -> int:
+    row = conn.execute("PRAGMA user_version").fetchone()
+    if row is None:
+        raise sqlite3.DatabaseError("missing user_version")
+    return int(row[0])
 
 
 def _state(conn: sqlite3.Connection, request_id: str) -> str | None:
-    row = conn.execute(
+    rows = conn.execute(
         "SELECT state FROM operations WHERE request_id = ?",
         (request_id,),
-    ).fetchone()
-    if row is None:
+    ).fetchall()
+    if len(rows) != 1:
         return None
-    return str(row[0])
+    return str(rows[0][0])
 
 
 def cmd_version(db: Path, expected: str) -> None:
-    found = _version(db)
-    if found != int(expected):
-        _die(f"user_version {found}, expected {expected}")
+    try:
+        expected_version = int(expected)
+    except (TypeError, ValueError):
+        _die("invalid expected user_version")
+    try:
+        with _checkpoint_view(db) as conn:
+            found = _version(conn)
+    except SystemExit:
+        raise
+    except (OSError, ValueError, sqlite3.Error):
+        _die("could not read rehearsal database")
+    if found != expected_version:
+        _die("user_version mismatch")
     print(f"user_version {found}")
 
 
 def cmd_after_verify(db: Path) -> None:
-    if _version(db) != 3:
-        _die(f"verify left user_version {_version(db)}")
-    with _connect(db) as conn:
-        case = conn.execute(
-            "SELECT case_id FROM cases WHERE case_id = ?",
-            (PAPER_CASE,),
-        ).fetchone()
-        ref = conn.execute(
-            "SELECT service_ref FROM mail_refs WHERE service_ref = ?",
-            (PAPER_REF,),
-        ).fetchone()
-        if case is None or ref is None:
-            _die("verify dropped the paper case or mail ref")
-        if _state(conn, PENDING_ID) != "pending":
-            _die(f"{PENDING_ID} is {_state(conn, PENDING_ID)}")
-        if _state(conn, RECONCILE_ID) != "reconcile_required":
-            _die(f"{RECONCILE_ID} is {_state(conn, RECONCILE_ID)}")
-        tables = {
-            row[0]
-            for row in conn.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
-            )
-        }
-    if "transport_addresses" not in tables or "workspace_meta" not in tables:
-        _die("verify did not create the v3 tables")
+    try:
+        with _checkpoint_view(db) as conn:
+            if _version(conn) != 3:
+                _die("verify left user_version wrong")
+            tables = {
+                row[0]
+                for row in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                )
+            }
+            if "transport_addresses" not in tables or "workspace_meta" not in tables:
+                _die("verify did not create the v3 tables")
+            case = conn.execute(
+                "SELECT case_id FROM cases WHERE case_id = ?",
+                (PAPER_CASE,),
+            ).fetchone()
+            ref = conn.execute(
+                "SELECT service_ref FROM mail_refs WHERE service_ref = ?",
+                (PAPER_REF,),
+            ).fetchone()
+            if case is None or ref is None:
+                _die("verify dropped the paper case or mail ref")
+            if _state(conn, PENDING_ID) != "pending":
+                _die("verify changed the pending request")
+            if _state(conn, RECONCILE_ID) != "reconcile_required":
+                _die("verify changed the reconcile request")
+    except SystemExit:
+        raise
+    except (OSError, ValueError, sqlite3.Error):
+        _die("could not read rehearsal database")
     print("verify preserved the paper case, ref, and seeded rows")
 
 
@@ -83,13 +96,21 @@ _RECEIPT_FIELDS = ("service_message_id", "service_thread_id", "updated_at")
 
 @contextmanager
 def _checkpoint_view(db: Path) -> Iterator[sqlite3.Connection]:
+    conn: sqlite3.Connection | None = None
     try:
         uri = db.absolute().as_uri() + "?mode=ro"
-        with closing(sqlite3.connect(uri, uri=True, isolation_level=None)) as conn:
-            conn.execute("BEGIN")
-            yield conn
+        conn = sqlite3.connect(uri, uri=True, isolation_level=None)
+        conn.execute("BEGIN")
+        yield conn
     except (OSError, ValueError, sqlite3.Error):
         _die("could not read rehearsal database")
+    finally:
+        if conn is not None:
+            try:
+                conn.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            conn.close()
 
 
 def _sent_operations(
