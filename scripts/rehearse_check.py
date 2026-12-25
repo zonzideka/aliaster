@@ -328,14 +328,66 @@ def cmd_after_rollback(db: Path) -> None:
     print("rollback preserved rows at user_version 2")
 
 
+def _cursor_invalid() -> None:
+    print("invalid cursor configuration", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def _cursor_reject_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate key")
+        result[key] = value
+    return result
+
+
+def _cursor_reject_constant(_constant: str) -> None:
+    raise ValueError("invalid constant")
+
+
+def _cursor_check_depth(text: str, limit: int = 64) -> None:
+    depth = 0
+    in_string = False
+    escaped = False
+    for char in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > limit:
+                raise ValueError("nesting too deep")
+        elif char in "]}":
+            depth -= 1
+
+
 def cmd_cursor(path: Path, command: str) -> None:
-    if not path.is_file():
-        _die(f"cursor mcp file is missing: {path}")
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(command, str) or not command.strip():
+        _cursor_invalid()
+    try:
+        if not isinstance(path, Path) or not path.is_file():
+            _cursor_invalid()
+        text = path.read_text(encoding="utf-8")
+        _cursor_check_depth(text)
+        payload = json.loads(
+            text,
+            object_pairs_hook=_cursor_reject_duplicates,
+            parse_constant=_cursor_reject_constant,
+        )
+    except (ValueError, OSError, UnicodeDecodeError, RecursionError):
+        _cursor_invalid()
     servers = payload.get("mcpServers") if isinstance(payload, dict) else None
     server = servers.get("aliaster-bot") if isinstance(servers, dict) else None
     if not isinstance(server, dict) or server.get("command") != command:
-        _die("restored cursor mcp command is not the workspace venv")
+        _cursor_invalid()
     print("restored cursor mcp command")
 
 
@@ -535,6 +587,8 @@ def main() -> None:
     elif command == "after-rollback":
         cmd_after_rollback(Path(sys.argv[2]))
     elif command == "cursor":
+        if len(sys.argv) != 4:
+            _cursor_invalid()
         cmd_cursor(Path(sys.argv[2]), sys.argv[3])
     else:
         _die(f"unknown check {command}")
